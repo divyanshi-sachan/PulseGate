@@ -1035,6 +1035,14 @@ const MUTATIONS: Mutation[] = [
     tests: ['scripts/gen-sandbox-config.test.ts'],
   },
   {
+    id: 'admin-buckets-ignored',
+    guards: 'ADR-0058: buckets= trims the series',
+    file: 'packages/observability/src/stats-window.ts',
+    find: 'return count <= 0 ? [] : starts.slice(-count);',
+    replace: 'return count < -1 ? [] : starts;',
+    tests: ['apps/gateway/test/admin-filters.test.ts'],
+  },
+  {
     id: 'admin-filter-ignored',
     guards: 'ADR-0058: stats?routes= narrows the response',
     file: 'apps/gateway/src/admin/admin-server.ts',

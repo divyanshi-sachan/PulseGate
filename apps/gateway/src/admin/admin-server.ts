@@ -14,7 +14,7 @@ import { createReadStream } from 'node:fs';
 import fastify, { type FastifyReply, type FastifyServerOptions } from 'fastify';
 import type { AdminTokenVerifier } from './admin-token.ts';
 import type { UpstreamRegistry } from '../proxy/upstream-registry.ts';
-import { parseIdFilter } from './id-filter.ts';
+import { parseBucketLimit, parseIdFilter } from './id-filter.ts';
 import { UI_PREFIX, UI_SECURITY_HEADERS, type StaticUi } from './static-ui.ts';
 
 declare module 'fastify' {
@@ -155,8 +155,8 @@ export function buildAdminServer(deps: AdminServerDeps) {
     }
   });
 
-  const series = (id: string) => {
-    const result = stats.routeSeries(id);
+  const series = (id: string, buckets?: number) => {
+    const result = stats.routeSeries(id, buckets);
     // Every configured route has a series; a missing one is a wiring bug, not a client error.
     if (result === undefined) throw new Error(`no stats series for route ${id}`);
     return result;
@@ -171,12 +171,13 @@ export function buildAdminServer(deps: AdminServerDeps) {
       config.routes.map((route) => route.id),
       'route',
     );
+    const buckets = parseBucketLimit(request.raw.url ?? '');
     return {
       ...stats.envelope(),
-      total: stats.totalSeries(),
+      total: stats.totalSeries(buckets),
       routes: config.routes
         .filter((route) => only === undefined || only.has(route.id))
-        .map((route) => ({ id: route.id, series: series(route.id) })),
+        .map((route) => ({ id: route.id, series: series(route.id, buckets) })),
     };
   });
 
@@ -188,13 +189,14 @@ export function buildAdminServer(deps: AdminServerDeps) {
       config.upstreams.map((upstream) => upstream.id),
       'upstream',
     );
+    const buckets = parseBucketLimit(request.raw.url ?? '');
     const snapshots = breakers.snapshot();
     return {
       ...stats.envelope(),
       upstreams: config.upstreams
         .filter((upstream) => only === undefined || only.has(upstream.id))
         .map((upstream) => {
-          const upstreamSeries = stats.upstreamSeries(upstream.id);
+          const upstreamSeries = stats.upstreamSeries(upstream.id, buckets);
           const snapshot = snapshots[upstream.id];
           if (upstreamSeries === undefined || snapshot === undefined) {
             throw new Error(`no stats or breaker for upstream ${upstream.id}`);

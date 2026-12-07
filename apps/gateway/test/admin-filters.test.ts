@@ -138,6 +138,29 @@ describe('admin read filters (ADR-0058)', () => {
     },
   );
 
+  it('buckets= keeps only the newest buckets and leaves the window totals alone', async () => {
+    const { adminPort, publicPort } = await sandboxGateway();
+    await send(publicPort, { path: `/${setId(0).toLowerCase()}/route/item` });
+    const route = routeIds(0)[0] ?? '';
+    for (const n of [0, 1]) {
+      const stats = statsResponseSchema.parse(
+        jsonBody(await get(adminPort, `/admin/api/stats?routes=${route}&buckets=${String(n)}`)),
+      );
+      expect(stats.total.buckets).toHaveLength(n);
+      expect(stats.routes[0]?.series.buckets).toHaveLength(n);
+      expect(stats.routes[0]?.series.window.counters.requests).toBe(1);
+      const upstreams = upstreamsResponseSchema.parse(
+        jsonBody(await get(adminPort, `/admin/api/upstreams?buckets=${String(n)}`)),
+      );
+      expect(upstreams.upstreams[0]?.series.buckets).toHaveLength(n);
+    }
+  });
+
+  it.each(['-1', '31', '1.5', '', 'x', '1&buckets=2'])('answers 400 for buckets=%s', async (v) => {
+    const { adminPort } = await sandboxGateway();
+    expect((await get(adminPort, `/admin/api/stats?buckets=${v}`)).status).toBe(400);
+  });
+
   it('still requires the admin token on filtered requests', async () => {
     const { adminPort } = await sandboxGateway();
     const response = await get(adminPort, `/admin/api/stats?routes=${routeIds(0)[0] ?? ''}`, {});

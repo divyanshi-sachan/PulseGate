@@ -38,3 +38,21 @@ export function parseIdFilter(
   if (ids.some((id) => !known.has(id))) throw bad(`"${param}" contains an unknown ${kind} id`);
   return requested;
 }
+
+/**
+ * Optional `?buckets=n` (0..30): how many of the newest 10 s buckets each series carries (ADR-0058). Window totals are
+ * unaffected. Absent means all of them; anything else is a 400.
+ */
+export function parseBucketLimit(rawUrl: string): number | undefined {
+  const queryStart = rawUrl.indexOf('?');
+  if (queryStart === -1) return undefined;
+  const values = new URLSearchParams(rawUrl.slice(queryStart + 1)).getAll('buckets');
+  if (values.length === 0) return undefined;
+  const [value = ''] = values;
+  if (values.length > 1 || !/^(?:[0-9]|[12][0-9]|30)$/.test(value)) {
+    throw new GatewayError('BAD_REQUEST', {
+      publicMessage: '"buckets" must be one integer from 0 to 30',
+    });
+  }
+  return Number(value);
+}

@@ -175,6 +175,11 @@ export function statsWindowBound(routes: number, upstreams: number): number {
   return (routes + 2) * ROUTE_SERIES_BYTES + upstreams * UPSTREAM_SERIES_BYTES;
 }
 
+/** The newest `count` bucket starts; the window totals always cover all of them (ADR-0058). */
+function newest(starts: number[], count: number): number[] {
+  return count <= 0 ? [] : starts.slice(-count);
+}
+
 /**
  * Rolling 5-minute statistics for the admin API (ADR-0037, plan §2): 30 × 10 s buckets per route,
  * total and upstream, with measured percentiles and the rate formulas of plan §2.3.
@@ -358,24 +363,24 @@ export class StatsWindow {
     return Math.max(0, end - Math.max(start, this.#startedAt));
   }
 
-  routeSeries(routeId: string): RouteSeries | undefined {
+  routeSeries(routeId: string, maxBuckets = BUCKET_COUNT): RouteSeries | undefined {
     const series = this.#routes.get(routeId);
-    return series === undefined ? undefined : this.#route(series);
+    return series === undefined ? undefined : this.#route(series, maxBuckets);
   }
 
   unmatchedSeries(): RouteSeries {
     return this.#route(this.#unmatched);
   }
 
-  totalSeries(): RouteSeries {
-    return this.#route(this.#total);
+  totalSeries(maxBuckets = BUCKET_COUNT): RouteSeries {
+    return this.#route(this.#total, maxBuckets);
   }
 
-  upstreamSeries(upstreamId: string): UpstreamSeries | undefined {
+  upstreamSeries(upstreamId: string, maxBuckets = BUCKET_COUNT): UpstreamSeries | undefined {
     const series = this.#upstreams.get(upstreamId);
     if (series === undefined) return undefined;
     const starts = this.#bucketStarts();
-    const buckets = starts.map((start) => {
+    const buckets = newest(starts, maxBuckets).map((start) => {
       const index = series.find(start);
       const counters = upstreamCounters((name) =>
         series.read(index, UPSTREAM_INDEX.get(name) ?? -1),
@@ -395,9 +400,9 @@ export class StatsWindow {
     return { window, buckets };
   }
 
-  #route(series: Series): RouteSeries {
+  #route(series: Series, maxBuckets = BUCKET_COUNT): RouteSeries {
     const starts = this.#bucketStarts();
-    const buckets = starts.map((start) => {
+    const buckets = newest(starts, maxBuckets).map((start) => {
       const index = series.find(start);
       const counters = routeCounters((name) => series.read(index, ROUTE_INDEX.get(name) ?? -1));
       return this.#slice(start, counters, routeRates(counters, this.#duration(start)), series, [

@@ -53,3 +53,8 @@ whole line.)
 ## Consequences
 - The BFF polls only filtered endpoints; a BFF unit test must assert it never calls the unfiltered ones (LIVE_DEMO 4d).
 - The unfiltered endpoints remain available to the dashboard.
+
+## Addition (2026-12-07): `buckets=`
+Both filtered endpoints accept `buckets=0..30`, the number of newest 10 s buckets per series (default all). Window totals
+always cover the whole window. Reason: about 52 KiB per route made one session's poll 260 KiB (ADR-0064). Anything else
+is a 400. The dashboard does not send it.

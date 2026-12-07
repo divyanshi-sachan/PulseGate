@@ -25,3 +25,11 @@ No pool size is chosen. The sequence stops at this gate (roadmap section 7, item
 re-plan. Options for the owner: re-baseline the response-size budgets from a measured per-route size and re-run;
 reduce the filtered payload (for example a window or series parameter); measure event-loop stall differently. Any
 change to a budget is a new, dated decision made before the next run, never after seeing it.
+
+## Re-plan (2026-12-07, fixed before the second run)
+Owner's decision: shrink the responses, fix the stall measure, then re-run.
+- `stats` and `upstreams` accept `buckets=0..30`; the playground (and the probe) poll with `buckets=1`. The 64 KiB and
+  16 KiB budgets and the 50 ms poll budget are unchanged.
+- The event-loop check becomes the median over scrape intervals of `eventloop_lag_p99`, limit 50 ms with the same 20 %
+  margin. The interval maximum failed on the M = 1 control, so it cannot rank pool sizes; it is still reported.
+- Every other budget, the rule and the repeats are unchanged. The run is kept awake with `caffeinate`.

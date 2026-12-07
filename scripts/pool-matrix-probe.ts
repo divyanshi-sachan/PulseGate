@@ -87,8 +87,8 @@ async function main(): Promise<void> {
   const first = manifest.sets[0];
   if (first === undefined) throw new Error('manifest has no sets');
   const auth = { authorization: `Bearer ${values.token}` };
-  const statsUrl = `${values.admin}/admin/api/stats?routes=${first.routes.join(',')}`;
-  const upstreamsUrl = `${values.admin}/admin/api/upstreams?ids=${first.upstreams.join(',')}`;
+  const statsUrl = `${values.admin}/admin/api/stats?routes=${first.routes.join(',')}&buckets=1`;
+  const upstreamsUrl = `${values.admin}/admin/api/upstreams?ids=${first.upstreams.join(',')}&buckets=1`;
   const scrapesFile = `${prefix}.scrapes.jsonl`;
   const filteredFile = `${prefix}.filtered.jsonl`;
   writeFileSync(scrapesFile, '');
@@ -113,6 +113,7 @@ async function main(): Promise<void> {
       gzipBytes: gzipSync(r.buffer).length,
       series: countSeries(body),
       eventLoopLagMaxS: metricValue(body, 'pulsegate_nodejs_eventloop_lag_max_seconds'),
+      eventLoopLagP99S: metricValue(body, 'pulsegate_nodejs_eventloop_lag_p99_seconds'),
       heapUsedBytes: metricValue(body, 'pulsegate_nodejs_heap_size_used_bytes'),
       externalBytes: metricValue(body, 'pulsegate_nodejs_external_memory_bytes'),
       rssBytes: metricValue(body, 'pulsegate_process_resident_memory_bytes'),

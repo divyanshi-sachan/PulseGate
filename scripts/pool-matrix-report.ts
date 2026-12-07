@@ -39,6 +39,7 @@ export interface Scrape {
   gzipBytes: number;
   series: SeriesCounts;
   eventLoopLagMaxS: number | null;
+  eventLoopLagP99S: number | null;
   heapUsedBytes: number | null;
   externalBytes: number | null;
   rssBytes: number | null;
@@ -173,6 +174,8 @@ export interface PhaseMetrics {
   scrapeMaxMs: number | undefined;
   scrapeColdMs: number | undefined;
   eventLoopMaxMs: number | undefined;
+  /** Median over scrape intervals of the interval's p99 lag: the budgeted stall measure (ADR-0064). */
+  eventLoopP99Ms: number | undefined;
   heapMaxBytes: number | undefined;
   rssMaxBytes: number | undefined;
   /** Average docker CPU% divided by the 2-CPU limit, i.e. percent of the limit. */
@@ -206,6 +209,9 @@ function phaseMetrics(
   const lags = lagScrapes.flatMap((s) =>
     s.eventLoopLagMaxS === null ? [] : [s.eventLoopLagMaxS * 1000],
   );
+  const lagP99s = lagScrapes.flatMap((s) =>
+    s.eventLoopLagP99S === null ? [] : [s.eventLoopLagP99S * 1000],
+  );
   const heaps = scrapes.flatMap((s) =>
     s.heapUsedBytes === null || s.externalBytes === null ? [] : [s.heapUsedBytes + s.externalBytes],
   );
@@ -236,6 +242,7 @@ function phaseMetrics(
     scrapeMaxMs: max(times),
     scrapeColdMs: scrapes[0]?.ms,
     eventLoopMaxMs: max(lags),
+    eventLoopP99Ms: median(lagP99s),
     heapMaxBytes: max(heaps),
     rssMaxBytes: max(rss),
     cpuAvgPctOfLimit: mean(cpu),
@@ -338,11 +345,11 @@ export const BUDGETS: readonly Budget[] = [
   },
   {
     id: 'event-loop-stall',
-    label: 'max event-loop stall in a scrape interval',
+    label: 'event-loop lag p99 (median of scrape intervals)',
     unit: 'ms',
     phase: 'both',
     limit: 50,
-    get: (m) => m.eventLoopMaxMs,
+    get: (m) => m.eventLoopP99Ms,
   },
   {
     id: 'heap-growth',
@@ -608,6 +615,7 @@ const NUMERIC_KEYS: (keyof PhaseMetrics)[] = [
   'scrapeMaxMs',
   'scrapeColdMs',
   'eventLoopMaxMs',
+  'eventLoopP99Ms',
   'heapMaxBytes',
   'rssMaxBytes',
   'cpuAvgPctOfLimit',
@@ -851,8 +859,8 @@ export function renderReport(run: RunData, results: SetsResult[], verdict: Verdi
     'Rule (fixed before measuring): a budget passes with a 20 % margin (observed <= 0.8 x budget); M passes if it has 3 repeats',
     'and every check (idle checks in the idle phase, loaded checks in the loaded phase, plus workload validity) passes in all',
     'of them; the verdict is the largest passing M among 48, 24, 12, NO-GO if 12 fails, INCOMPLETE if any of them is not fully',
-    'measured. Event-loop stall = the largest `eventloop_lag_max` seen at a scrape (the gauge covers the interval since the',
-    'previous scrape, so it bounds the stall a scrape could cause); the first scrape of the idle phase is excluded.',
+    'measured. Event-loop lag budget = median over scrapes of `eventloop_lag_p99` (each gauge covers the interval since the',
+    'previous scrape); the interval maximum is shown but not budgeted. The first scrape of the idle phase is excluded.',
     '',
     '## Environment',
     '',

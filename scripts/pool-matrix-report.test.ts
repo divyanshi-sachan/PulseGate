@@ -59,6 +59,7 @@ function repeat(i: number, k: Knobs = {}): RepeatData {
     gzipBytes: k.gzipBytes ?? 100 * KiB,
     series: { total: 100, route: 40, upstream: 20, target: 30, unscoped: 10 },
     eventLoopLagMaxS: first && idle ? (k.firstIdleLagS ?? k.lagS ?? 0.01) : (k.lagS ?? 0.01),
+    eventLoopLagP99S: first && idle ? (k.firstIdleLagS ?? k.lagS ?? 0.01) : (k.lagS ?? 0.01),
     heapUsedBytes: k.heap ?? 100 * MiB,
     externalBytes: k.external ?? 10 * MiB,
     rssBytes: k.rss ?? 150 * MiB,
