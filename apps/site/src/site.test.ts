@@ -4,8 +4,11 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkPage, checkSite, SITE_RULES } from '../../../scripts/check-site-html.ts';
 import report from '../../../benchmarks/reports/20261024T105735Z-apple-m5-full.json';
+import { parseClients, parseConfigText } from '@pulsegate/config';
+import { parse } from 'yaml';
 import { features } from './content.ts';
 import { renderSite } from './render.tsx';
+import { CLIENTS, FULL_ROUTE, MINIMAL, REDIS } from './snippets.ts';
 
 /** The rendered site passes the same check CI runs on the build output, and the check can fail (ADR-0062). */
 const ORIGIN = 'https://pulsegate.example';
@@ -54,8 +57,8 @@ describe('prerendered site', () => {
     ],
     [
       'an inline style',
-      '<main>',
-      '<main style="a:b">',
+      '<main ',
+      '<main style="a:b" ',
       'inline style attribute (strict CSP forbids it)',
     ],
   ])('fails on %s', (_name, find, replace, message) => {
@@ -76,6 +79,13 @@ describe('prerendered site', () => {
     for (const feature of features.filter((f) => f.label !== 'Available')) {
       expect(html('/')).not.toContain(feature.name);
     }
+  });
+
+  it('shows only configuration the gateway accepts', () => {
+    for (const yaml of [MINIMAL, FULL_ROUTE, REDIS]) {
+      expect(() => parseConfigText(yaml, 'yaml')).not.toThrow();
+    }
+    expect(() => parseClients(parse(CLIENTS))).not.toThrow();
   });
 
   it('ships no executable script', () => {

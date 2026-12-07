@@ -48,8 +48,14 @@ export const features: Feature[] = [
     'Live playground (self-run)',
     'Try the behaviour against a real gateway with mock upstreams.',
   ),
-  f('Planned', 'More dashboard screens', 'Read-only system, keys and configuration views.'),
-  f('Planned', 'OpenAPI, CLI and MCP', 'Tooling around the read-only admin API.'),
+  f('Experimental', 'CLI, OpenAPI and MCP', 'Tooling around the read-only admin API, unpublished.'),
+  f(
+    'Planned',
+    'Releases and published images',
+    'Versioned downloads instead of building yourself.',
+  ),
+  f('Planned', 'Built-in TLS', 'Today a proxy in front terminates TLS.'),
+  f('Planned', 'Configuration reload', 'Today a change needs a restart.'),
 ];
 
 export const limitations: string[] = [

@@ -72,3 +72,4 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0065](0065-admin-read-views.md) | Read-only System, Keys and Configuration views | Accepted (implemented) |
 | [0066](0066-admin-openapi.md) | Generated admin OpenAPI document | Accepted (implemented) |
 | [0067](0067-cli-and-read-only-mcp.md) | CLI and read-only MCP server | Accepted (implemented, not published) |
+| [0068](0068-website-redesign-and-setup-guide.md) | Website redesign, docs pages and setup guide | Accepted (not deployed) |

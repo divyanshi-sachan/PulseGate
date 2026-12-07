@@ -145,6 +145,7 @@ pnpm --filter @pulsegate/gateway dev   # run gateway from source (PULSEGATE_CONF
 pnpm site:check-html  # prerender apps/site and check HTML, SEO, CSP, links and claims (also in CI)
 pnpm dev:up           # docker compose up --build: gateway :8080 + orders/payments mocks (ADR-0029)
 pnpm dev:down         # docker compose down
+pnpm site:preview     # build and serve the website on http://localhost:4200 (UI rules: skill aesthetic-ui-ux)
 pnpm dev:playground   # local live playground on http://localhost:4100/playground/ (pnpm playground:down)
 pnpm dev:distributed  # + Redis and a second gateway on :8081 sharing one budget (ADR-0034)
 REQUIRE_REDIS_TESTS=1 pnpm test   # fail instead of skipping when Docker/Redis is unavailable (CI does this)

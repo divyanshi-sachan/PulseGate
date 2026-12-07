@@ -9,6 +9,8 @@ _Last updated: 2026-12-07 (build-out complete and verified; deployment and relea
 - Pool matrix: GO at M = 48 (ADR-0064), pushed in `36574c1`. Milestone 0 complete.
 - All planned code is merged: Milestone 0 and 1, site, playground backend and UI (ADR-0059), System/Keys/Configuration/
   Guides screens, admin OpenAPI, CLI and MCP (ADR-0065 to 0067). 897 tests. Nothing is deployed or published.
+- Website redesigned with docs pages and a browser setup guide (ADR-0068); `pnpm site:preview`. Design skill:
+  `.claude/skills/aesthetic-ui-ux`.
 - Open for the owner: host and domain, a public deployment (TLS, TRUST_PROXY, privacy review, capacity run), tagging
   `v0.1.0` and publishing images, Linux benchmark runs, and the deviations listed in ADR-0059/0062/0067.
 

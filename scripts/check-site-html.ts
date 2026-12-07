@@ -227,8 +227,12 @@ export function checkSite(
 export const SITE_RULES: PageRule[] = [
   {
     path: '/',
-    mustContain: ['Make your upstream APIs reliable', 'Quickstart'],
-    labelledList: ['Available'],
+    mustContain: [
+      'Make your upstream APIs reliable',
+      'What is PulseGate?',
+      'How it helps',
+      'Quickstart',
+    ],
   },
   {
     path: '/features/',
@@ -250,7 +254,11 @@ export const SITE_RULES: PageRule[] = [
   },
   { path: '/roadmap/', mustContain: ['Planned'] },
   { path: '/docs/', mustContain: ['Quickstart'] },
-  { path: '/docs/quickstart/', mustContain: ['docker compose up --build', 'curl -i'] },
+  { path: '/docs/quickstart/', mustContain: ['docker build', 'curl -i'] },
+  { path: '/docs/configuration/', mustContain: ['PULSEGATE_CONFIG', 'rateLimit'] },
+  { path: '/docs/deployment/', mustContain: ['TLS', 'No release is tagged yet'] },
+  { path: '/docs/errors/', mustContain: ['CIRCUIT_OPEN', 'UPSTREAM_TIMEOUT'] },
+  { path: '/get-started/', mustContain: ['nothing is sent anywhere'] },
   {
     path: '/playground/',
     mustContain: ['There is no public instance', 'Privacy', 'Limits and availability'],

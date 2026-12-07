@@ -22,7 +22,11 @@ await build({
   build: { ssr: join(root, 'src', 'render.tsx'), outDir: ssrOut, emptyOutDir: true },
 });
 const { renderSite } = (await import(pathToFileURL(join(ssrOut, 'render.js')).href)) as {
-  renderSite: (origin: string, css: string, script?: string) => { path: string; html: string }[];
+  renderSite: (
+    origin: string,
+    css: string,
+    scripts: Record<string, string>,
+  ) => { path: string; html: string }[];
 };
 
 const css = [join(root, '../../packages/design/src/tokens.css'), join(root, 'src/site.css')]
@@ -33,26 +37,32 @@ const cssPath = `/assets/site.${createHash('sha256').update(css).digest('hex').s
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
 writeFileSync(join(out, cssPath), css);
-const client = await build({
-  root,
-  configFile: false,
-  logLevel: 'warn',
-  plugins: [react()],
-  define: { 'process.env.NODE_ENV': '"production"' },
-  build: {
-    write: false,
-    modulePreload: false,
-    rolldownOptions: { input: join(root, 'src/playground/main.tsx') },
-  },
+async function bundle(name: string): Promise<string> {
+  const client = await build({
+    root,
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [react()],
+    define: { 'process.env.NODE_ENV': '"production"' },
+    build: {
+      write: false,
+      modulePreload: false,
+      rolldownOptions: { input: join(root, `src/${name}/main.tsx`) },
+    },
+  });
+  const outputs = (Array.isArray(client) ? client : [client]).flatMap((result) =>
+    'output' in result ? result.output : [],
+  );
+  const entry = outputs.find((file) => file.type === 'chunk' && file.isEntry);
+  if (entry?.type !== 'chunk') throw new Error(`the ${name} script was not built`);
+  const path = `/assets/${name}.${createHash('sha256').update(entry.code).digest('hex').slice(0, 8)}.js`;
+  writeFileSync(join(out, path), entry.code);
+  return path;
+}
+const pages = renderSite(origin, cssPath, {
+  playground: await bundle('playground'),
+  setup: await bundle('setup'),
 });
-const outputs = (Array.isArray(client) ? client : [client]).flatMap((result) =>
-  'output' in result ? result.output : [],
-);
-const entry = outputs.find((file) => file.type === 'chunk' && file.isEntry);
-if (entry?.type !== 'chunk') throw new Error('the playground script was not built');
-const scriptPath = `/assets/playground.${createHash('sha256').update(entry.code).digest('hex').slice(0, 8)}.js`;
-writeFileSync(join(out, scriptPath), entry.code);
-const pages = renderSite(origin, cssPath, scriptPath);
 for (const page of pages) {
   mkdirSync(join(out, page.path), { recursive: true });
   writeFileSync(join(out, page.path, 'index.html'), page.html);

@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import { features, limitations, listeners, REPO, stages, type Feature } from './content.ts';
+import { docPages } from './docs.tsx';
+import { home, setup } from './home.tsx';
 import { tables, type Table } from './data.ts';
 
 export interface Page {
-  /** Loads the playground script. */
-  script?: boolean;
+  /** The one script this page loads, if any. */
+  script?: 'playground' | 'setup';
+  /** Pages that draw their own full-width sections. */
+  wide?: boolean;
   path: string;
   title: string;
   description: string;
@@ -55,55 +59,9 @@ function DataTable({ table }: { table: Table }) {
   );
 }
 
-const Code = ({ children }: { children: string }) => (
-  <pre>
-    <code>{children}</code>
-  </pre>
-);
-
-const QUICKSTART = `git clone ${REPO}.git
-cd PulseGate
-docker compose up --build`;
-
 export const pages: Page[] = [
-  {
-    path: '/',
-    title: 'PulseGate: a small self-hosted API gateway',
-    description:
-      'Self-hosted API gateway with rate limiting, caching, retries and circuit breakers that shows what it did.',
-    body: (
-      <>
-        <h1>Make your upstream APIs reliable</h1>
-        <p className="lead">
-          A small self-hosted gateway with rate limiting, caching, retries and circuit breakers, and
-          a dashboard that shows what it did.
-        </p>
-        <p>
-          <a className="button" href="/docs/quickstart/">
-            Quickstart
-          </a>{' '}
-          <a href="/playground/">About the playground</a>
-        </p>
-        <p className="flow">Clients → PulseGate → your upstream APIs</p>
-        <h2>Problems it handles</h2>
-        <dl>
-          <dt>Retry storms</dt>
-          <dd>Retries are bounded, jittered and stop at the request deadline.</dd>
-          <dt>Cache stampedes</dt>
-          <dd>Simultaneous misses on one key share a single upstream call.</dd>
-          <dt>Limits that double-spend across instances</dt>
-          <dd>The shared limiter is one atomic Redis script using the server clock.</dd>
-          <dt>A POST sent twice</dt>
-          <dd>Non-idempotent methods are not retried automatically.</dd>
-        </dl>
-        <h2>What it does</h2>
-        <FeatureList items={features.filter((f) => f.label === 'Available')} />
-        <p>
-          <a href="/features/">All features and their status</a>
-        </p>
-      </>
-    ),
-  },
+  home,
+  setup,
   {
     path: '/features/',
     title: 'PulseGate features and their status',
@@ -211,55 +169,13 @@ export const pages: Page[] = [
       </>
     ),
   },
-  {
-    path: '/docs/',
-    title: 'PulseGate documentation',
-    description: 'Quickstart, configuration and design decision records for PulseGate.',
-    body: (
-      <>
-        <h1>Documentation</h1>
-        <ul>
-          <li>
-            <a href="/docs/quickstart/">Quickstart</a>
-          </li>
-          <li>
-            <a href={`${REPO}/blob/main/config/routes.example.yaml`}>
-              Configuration, with every option commented
-            </a>
-          </li>
-          <li>
-            <a href={`${REPO}/blob/main/docs/adr/README.md`}>Design decision records</a>
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    path: '/docs/quickstart/',
-    title: 'PulseGate quickstart with Docker',
-    description:
-      'Run the gateway and two mock upstreams with Docker Compose and send your first requests.',
-    body: (
-      <>
-        <h1>Quickstart</h1>
-        <p>You need Docker. This starts the gateway on port 8080 with two mock upstreams.</p>
-        <Code>{QUICKSTART}</Code>
-        <p>The payments route is public and rate limited:</p>
-        <Code>curl -i http://localhost:8080/api/payments/7</Code>
-        <p>
-          The orders route needs an API key. A local-only demo key is in the{' '}
-          <a href={`${REPO}#quickstart-docker`}>README</a>; create your own with{' '}
-          <code>pnpm keygen</code>.
-        </p>
-      </>
-    ),
-  },
+  ...docPages,
   {
     path: '/playground/',
     title: 'PulseGate live playground',
     description:
       'Run routing, caching, rate limit, retry and circuit breaker scenarios against a real gateway. No public instance yet.',
-    script: true,
+    script: 'playground',
     body: (
       <>
         <h1>Live playground</h1>
