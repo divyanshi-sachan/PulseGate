@@ -533,3 +533,4 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 
 ## 2026-12-07 · Phase 3/4 merged; final verification running
 - Merged read-only admin views, dashboard screens, OpenAPI, CLI and MCP (ADR-0065 to 0067); check green with 897 tests. Full mutation suite, build, budgets and e2e running; commit not yet pushed.
+- Final verification: 152/152 mutations, build, bundle budget, OpenAPI, site check and e2e green; System, Keys, Configuration and Guides screens checked in the browser with no console errors. Pushed (`ae34f8b`). System shows version 0.0.0 until a release sets it.

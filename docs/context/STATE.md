@@ -1,6 +1,6 @@
 # Project State
 
-_Last updated: 2026-12-07 (autonomous build-out merged; final verification)_
+_Last updated: 2026-12-07 (build-out complete and verified; deployment and release left to the owner)_
 
 ## Autonomous run (2026-12-07, current)
 - Owner's decisions: Claude commits and pushes at green checkpoints (no Claude attribution); build all code, deploy nothing.
