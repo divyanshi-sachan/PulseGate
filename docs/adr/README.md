@@ -68,3 +68,4 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0056](0056-playground-isolation-core.md) | Playground isolation core and gates G1-G9 | Accepted (implemented) |
 | [0061](0061-site-labels-and-evidence.md) | Website feature labels and evidence rules | Accepted |
 | [0062](0062-site-stack-and-prerender.md) | Website stack, static prerender, HTML check | Accepted (not deployed) |
+| [0059](0059-playground-backend-and-data-handling.md) | Playground backend, UI and data handling | Accepted (not deployed) |

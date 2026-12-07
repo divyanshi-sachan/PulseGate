@@ -24,6 +24,8 @@
     "dev:down": "docker compose down",
     "keygen": "node --conditions=@pulsegate/source apps/gateway/src/keygen.ts",
     "gen:sandbox": "node scripts/gen-sandbox-config.ts",
+    "dev:playground": "scripts/playground.sh up --build",
+    "playground:down": "scripts/playground.sh down",
     "pool-matrix": "scripts/pool-matrix.sh",
     "dev:distributed": "docker compose -f docker-compose.yml -f docker-compose.distributed.yml up --build",
     "dev:distributed:down": "docker compose -f docker-compose.yml -f docker-compose.distributed.yml down",

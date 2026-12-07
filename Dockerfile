@@ -13,6 +13,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/dashboard/package.json apps/dashboard/
 COPY apps/gateway/package.json apps/gateway/
+COPY apps/playground-api/package.json apps/playground-api/
 COPY apps/site/package.json apps/site/
 COPY packages/admin-contract/package.json packages/admin-contract/
 COPY packages/cache/package.json packages/cache/
@@ -31,11 +32,15 @@ COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
 COPY examples examples
+COPY benchmarks/reports benchmarks/reports
 RUN pnpm build
+# The website, prerendered, served by the playground backend (ADR-0059). Built before `deploy` (ADR-0029).
+RUN pnpm --filter @pulsegate/site build:site && mkdir -p /out && cp -r apps/site/dist /out/site
 
 # Standalone production bundles: dist + prod node_modules (workspace deps copied as dist only).
 RUN pnpm --filter @pulsegate/gateway deploy --prod --legacy /out/gateway \
- && pnpm --filter @pulsegate/mock-upstreams deploy --prod --legacy /out/mock-upstreams
+ && pnpm --filter @pulsegate/mock-upstreams deploy --prod --legacy /out/mock-upstreams \
+ && pnpm --filter @pulsegate/playground-api deploy --prod --legacy /out/playground-api
 # Dashboard files the gateway serves: no source maps or build manifest in the runtime image (ADR-0043).
 RUN cp -r apps/dashboard/dist /out/ui \
  && rm -rf /out/ui/.vite \
@@ -60,4 +65,14 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out/mock-upstreams ./
 USER node
+CMD ["node", "dist/main.js"]
+
+FROM node:${NODE_VERSION}-slim AS playground-api
+ENV NODE_ENV=production
+ENV PLAYGROUND_STATIC_DIR=/app/site
+WORKDIR /app
+COPY --from=build --chown=node:node /out/playground-api ./
+COPY --from=build /out/site ./site
+USER node
+EXPOSE 4100
 CMD ["node", "dist/main.js"]

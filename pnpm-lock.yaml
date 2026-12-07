@@ -152,6 +152,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/testing
 
+  apps/playground-api:
+    dependencies:
+      '@pulsegate/playground-core':
+        specifier: workspace:*
+        version: link:../../packages/playground-core
+      fastify:
+        specifier: 5.12.7
+        version: 5.12.7
+
   apps/site:
     dependencies:
       '@pulsegate/design':

@@ -134,3 +134,30 @@ footer {
   margin-top: var(--pg-space-7);
   color: var(--pg-text-subtle);
 }
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button.button {
+  border: 0;
+}
+button:focus-visible {
+  box-shadow: var(--pg-focus-ring);
+  outline: none;
+}
+.scenarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pg-space-3);
+}
+.scenarios button {
+  padding: var(--pg-space-2) var(--pg-space-3);
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius-md);
+  background: var(--pg-surface-card);
+  color: var(--pg-text);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

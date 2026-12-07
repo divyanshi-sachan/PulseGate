@@ -9,6 +9,13 @@ export interface SessionView {
   samples: Sample[];
 }
 
+export interface UpstreamView {
+  id: string;
+  breaker: 'closed' | 'open' | 'half-open';
+  consecutiveFailures: number;
+  targets: { id: string; state: 'healthy' | 'ejected' | 'probing' }[];
+}
+
 export interface SessionHost {
   set: SetManifest;
   sandbox: SandboxPort;
@@ -67,6 +74,19 @@ export class Session {
       );
     }
     return results;
+  }
+
+  /** Breaker and replica state of the set's upstreams, without target addresses. */
+  async upstreams(): Promise<UpstreamView[]> {
+    this.#assertLease();
+    const read = await this.#host.sandbox.read(this.#host.set);
+    this.#assertLease();
+    return read.upstreams.map((u) => ({
+      id: u.id,
+      breaker: u.breaker.state,
+      consecutiveFailures: u.breaker.consecutiveFailures,
+      targets: u.targets.map((t) => ({ id: t.id, state: t.state })),
+    }));
   }
 
   async view(): Promise<SessionView> {

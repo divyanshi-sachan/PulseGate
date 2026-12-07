@@ -527,3 +527,6 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 ## 2026-12-07 · Milestone 1: isolation core and gates G1-G9
 - Added `packages/playground-core` (ADR-0056); 30 gate tests pass against the real gateway and mocks under a fake clock; gate mutations killed; `pnpm check` green with 854 tests. Not yet committed.
 - Phase 1 site built by a parallel agent (`472d992` on its worktree branch); merge pending. Not viewed in a browser.
+
+## 2026-12-07 · Playground backend and UI
+- `apps/playground-api` and the `/playground/` UI (ADR-0059), with Docker stack `pnpm dev:playground`. Verified with curl and the built-in browser against the real-clock stack. Polling instead of SSE; no drain deadline, pool metrics or capacity run.

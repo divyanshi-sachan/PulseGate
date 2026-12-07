@@ -1,6 +1,7 @@
 /** Monotonic time and waiting, injected so cleanup and cooling run under a fake clock in tests. */
 export interface Clock {
-  now(): number;
+  /** Called detached, so implementations must not rely on `this`. */
+  now: () => number;
   sleep(ms: number): Promise<void>;
 }
 

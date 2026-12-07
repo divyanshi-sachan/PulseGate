@@ -251,7 +251,10 @@ export const SITE_RULES: PageRule[] = [
   { path: '/roadmap/', mustContain: ['Planned'] },
   { path: '/docs/', mustContain: ['Quickstart'] },
   { path: '/docs/quickstart/', mustContain: ['docker compose up --build', 'curl -i'] },
-  { path: '/playground/', mustContain: ['not running yet', 'Privacy', 'Limits and availability'] },
+  {
+    path: '/playground/',
+    mustContain: ['There is no public instance', 'Privacy', 'Limits and availability'],
+  },
 ];
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

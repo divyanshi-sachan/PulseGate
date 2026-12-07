@@ -1,4 +1,4 @@
-/** Pages to complete HTML documents. The site ships no JavaScript: what is written here is what a browser runs. */
+/** Pages to complete HTML documents. Only /playground/ loads a script; every other page ships no JavaScript. */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { REPO } from './content.ts';
 import { pages, type Page } from './pages.tsx';
@@ -12,7 +12,13 @@ const NAV = [
   ['/roadmap/', 'Roadmap'],
 ] as const;
 
-function Document({ page, origin, css }: { page: Page; origin: string; css: string }) {
+interface Assets {
+  css: string;
+  script: string | undefined;
+}
+
+function Document({ page, origin, assets }: { page: Page; origin: string; assets: Assets }) {
+  const { css, script } = assets;
   const url = `${origin}${page.path}`;
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -36,6 +42,9 @@ function Document({ page, origin, css }: { page: Page; origin: string; css: stri
         <meta property="og:type" content="website" />
         <meta property="og:url" content={url} />
         <link rel="stylesheet" href={css} />
+        {page.script === true && script !== undefined ? (
+          <script type="module" src={script} />
+        ) : null}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       </head>
       <body>
@@ -65,9 +74,13 @@ function Document({ page, origin, css }: { page: Page; origin: string; css: stri
   );
 }
 
-export function renderSite(origin: string, css: string): { path: string; html: string }[] {
+export function renderSite(
+  origin: string,
+  css: string,
+  script?: string,
+): { path: string; html: string }[] {
   return pages.map((page) => ({
     path: page.path,
-    html: `<!doctype html>${renderToStaticMarkup(<Document page={page} origin={origin} css={css} />)}`,
+    html: `<!doctype html>${renderToStaticMarkup(<Document page={page} origin={origin} assets={{ css, script }} />)}`,
   }));
 }

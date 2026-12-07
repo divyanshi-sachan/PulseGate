@@ -4,7 +4,10 @@
 .git
 .claude
 docs
-benchmarks/reports
+benchmarks/reports/*
 *.md
 .env
 .env.*
+# The website reads committed benchmark reports at build time.
+!benchmarks/reports/*.json
+config/sandbox

@@ -1,0 +1,75 @@
+# The live playground, runnable locally (ADR-0059). Started by scripts/playground.sh, which generates the sandbox config
+# and a fresh admin token. Only the playground backend is published, on 127.0.0.1. The sandbox network is internal: the
+# gateway and mocks have no route out and nothing outside can reach them.
+name: pulsegate-playground
+
+x-mock: &mock
+  build: { context: ., target: mock-upstreams }
+  networks: [sandbox]
+  cpus: 1
+  mem_limit: 256m
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:4001/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+    interval: 2s
+    timeout: 2s
+    retries: 15
+
+services:
+  playground-api:
+    build: { context: ., target: playground-api }
+    environment:
+      HOST: 0.0.0.0
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?run scripts/playground.sh}
+      SANDBOX_GATEWAY_URL: http://gateway:8080
+      SANDBOX_ADMIN_URL: http://gateway:9090
+      SANDBOX_OPERATIONS_URL: http://gateway:9091
+      SANDBOX_KEYS_FILE: /config/sandbox-keys.json
+      SANDBOX_MANIFEST_FILE: /config/manifest.sandbox.json
+      SANDBOX_REPLICAS: mock-1=http://mock-1:4001,mock-2=http://mock-2:4001,mock-3=http://mock-3:4001,mock-flaky=http://mock-flaky:4001
+      # Local HTTP only. A public deployment terminates TLS in front and leaves this unset.
+      COOKIE_SECURE: 'false'
+    volumes:
+      - ./config/sandbox:/config:ro
+    networks: [sandbox, edge]
+    ports:
+      - '127.0.0.1:4100:4100'
+    depends_on: [gateway]
+
+  gateway:
+    build: { context: ., target: gateway }
+    environment:
+      PULSEGATE_CONFIG: /config/routes.sandbox.yaml
+      PULSEGATE_CLIENTS: /config/clients.sandbox.yaml
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?run scripts/playground.sh}
+      LOG_LEVEL: warn
+    volumes:
+      - ./config/sandbox:/config:ro
+    networks: [sandbox]
+    cpus: 2
+    mem_limit: 512m
+    depends_on:
+      mock-1: { condition: service_healthy }
+      mock-2: { condition: service_healthy }
+      mock-3: { condition: service_healthy }
+      mock-flaky: { condition: service_healthy }
+
+  mock-1:
+    <<: *mock
+    environment: { SERVICE_NAME: mock-1, PORT: '4001' }
+  mock-2:
+    <<: *mock
+    environment: { SERVICE_NAME: mock-2, PORT: '4001' }
+  mock-3:
+    <<: *mock
+    environment: { SERVICE_NAME: mock-3, PORT: '4001' }
+  mock-flaky:
+    <<: *mock
+    environment: { SERVICE_NAME: mock-flaky, PORT: '4001' }
+
+networks:
+  sandbox: { internal: true }
+  edge: {}

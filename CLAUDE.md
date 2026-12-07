@@ -95,6 +95,7 @@ namespaces or parameter properties (`erasableSyntaxOnly`). Existing: `packages/s
 `packages/admin-contract` (browser-safe Zod contracts for /admin/api/*, shared with the dashboard; ADR-0038),
 `packages/playground-core` (playground isolation: lease pool, cleanup, clean predicate, metric scoping; gates G1-G9 in
 its `test/`; ADR-0056),
+`apps/playground-api` (playground backend over the core, serves the site; ADR-0059; the UI is `apps/site/src/playground/`),
 `packages/cache` (MemoryResponseCache + cacheability rules; ADR-0036), `packages/observability` (bounded Prometheus
 metrics, served at `/metrics` on the operations listener; ADR-0036),
 `apps/gateway` (upstream targets with load balancing, ejection and active checks, ADR-0051; opt-in Redis token leasing, ADR-0053; opt-in tracing, ADR-0054; Fastify listeners, admin API on 9090 only with `ADMIN_TOKEN` ≥ 32 chars, ADR-0039; dashboard files at `/admin/ui/` from `PULSEGATE_ADMIN_UI_DIR`, ADR-0040; validate → match → ApiKeyAuthenticator → rate limit → ProxyService executor with
@@ -142,6 +143,7 @@ pnpm --filter @pulsegate/gateway dev   # run gateway from source (PULSEGATE_CONF
 pnpm site:check-html  # prerender apps/site and check HTML, SEO, CSP, links and claims (also in CI)
 pnpm dev:up           # docker compose up --build: gateway :8080 + orders/payments mocks (ADR-0029)
 pnpm dev:down         # docker compose down
+pnpm dev:playground   # local live playground on http://localhost:4100/playground/ (pnpm playground:down)
 pnpm dev:distributed  # + Redis and a second gateway on :8081 sharing one budget (ADR-0034)
 REQUIRE_REDIS_TESTS=1 pnpm test   # fail instead of skipping when Docker/Redis is unavailable (CI does this)
 pnpm test:mutations   # curated mutation suite: each re-introduced bug must fail the tests (also in CI)

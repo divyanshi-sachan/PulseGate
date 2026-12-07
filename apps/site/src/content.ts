@@ -43,7 +43,11 @@ export const features: Feature[] = [
     'Distributed tracing',
     'Opt-in trace context and export, not yet run against a collector.',
   ),
-  f('Planned', 'Live playground', 'Try the behaviour against a real gateway with mock upstreams.'),
+  f(
+    'Experimental',
+    'Live playground (self-run)',
+    'Try the behaviour against a real gateway with mock upstreams.',
+  ),
   f('Planned', 'More dashboard screens', 'Read-only system, keys and configuration views.'),
   f('Planned', 'OpenAPI, CLI and MCP', 'Tooling around the read-only admin API.'),
 ];

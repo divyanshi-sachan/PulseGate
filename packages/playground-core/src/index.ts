@@ -21,4 +21,10 @@ export {
   type SandboxPort,
   type SetRead,
 } from './sandbox.ts';
-export { Session, SessionError, type RequestResult, type SessionView } from './session.ts';
+export {
+  Session,
+  SessionError,
+  type RequestResult,
+  type SessionView,
+  type UpstreamView,
+} from './session.ts';

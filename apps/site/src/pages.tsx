@@ -3,6 +3,8 @@ import { features, limitations, listeners, REPO, stages, type Feature } from './
 import { tables, type Table } from './data.ts';
 
 export interface Page {
+  /** Loads the playground script. */
+  script?: boolean;
   path: string;
   title: string;
   description: string;
@@ -254,20 +256,24 @@ export const pages: Page[] = [
   },
   {
     path: '/playground/',
-    title: 'PulseGate live playground (planned)',
+    title: 'PulseGate live playground',
     description:
-      'What the planned playground will be, its limits and its privacy terms. It is not running yet.',
+      'Run routing, caching, rate limit, retry and circuit breaker scenarios against a real gateway. No public instance yet.',
+    script: true,
     body: (
       <>
         <h1>Live playground</h1>
         <p>
-          <span className="label label-planned">Planned</span> The playground is not running yet.
+          <span className="label label-experimental">Experimental</span> There is no public instance
+          yet. Run it yourself with <code>pnpm dev:playground</code>.
         </p>
-        <h2>What it will be</h2>
         <p>
           A real gateway in front of controlled mock upstreams, where you run routing, caching, rate
           limiting, retry and circuit breaker scenarios and see what happened to each request.
         </p>
+        <div id="playground-app">
+          <noscript>The interactive scenarios need JavaScript.</noscript>
+        </div>
         <h2>Limits and availability</h2>
         <p>
           Anonymous sessions of 15 minutes on a limited pool. When the pool is full you are told to
