@@ -1,14 +1,16 @@
 # Project State
 
-_Last updated: 2026-12-07 (autonomous run; Milestone 1 built, site to merge)_
+_Last updated: 2026-12-07 (autonomous build-out merged; final verification)_
 
 ## Autonomous run (2026-12-07, current)
 - Owner's decisions: Claude commits and pushes at green checkpoints (no Claude attribution); build all code, deploy nothing.
 - Pushed: `15f12ef` (pending month of work) and `0d19be5` (admin `buckets=`, new lag budget). 823 tests and mutations green.
 - Request records: not merged, headers-and-counters panel (ADR-0057).
 - Pool matrix: GO at M = 48 (ADR-0064), pushed in `36574c1`. Milestone 0 complete.
-- Milestone 1 and the Phase 1 site are pushed. Playground backend and UI built and run locally (`pnpm dev:playground`,
-  ADR-0059); not deployed. Dashboard screens, OpenAPI, CLI and MCP are being built in a worktree.
+- All planned code is merged: Milestone 0 and 1, site, playground backend and UI (ADR-0059), System/Keys/Configuration/
+  Guides screens, admin OpenAPI, CLI and MCP (ADR-0065 to 0067). 897 tests. Nothing is deployed or published.
+- Open for the owner: host and domain, a public deployment (TLS, TRUST_PROXY, privacy review, capacity run), tagging
+  `v0.1.0` and publishing images, Linux benchmark runs, and the deviations listed in ADR-0059/0062/0067.
 
 ## Portfolio improvements (2026-10-31, `docs/plans/portfolio-improvements.md`)
 - **Done, uncommitted until the user commits:** item 1 steps (c) active health checks, (d) admin contract + dashboard targets,

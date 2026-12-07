@@ -530,3 +530,6 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 
 ## 2026-12-07 · Playground backend and UI
 - `apps/playground-api` and the `/playground/` UI (ADR-0059), with Docker stack `pnpm dev:playground`. Verified with curl and the built-in browser against the real-clock stack. Polling instead of SSE; no drain deadline, pool metrics or capacity run.
+
+## 2026-12-07 · Phase 3/4 merged; final verification running
+- Merged read-only admin views, dashboard screens, OpenAPI, CLI and MCP (ADR-0065 to 0067); check green with 897 tests. Full mutation suite, build, budgets and e2e running; commit not yet pushed.
