@@ -1,6 +1,6 @@
 # ADR-0064: Sandbox sizing result (pool matrix)
 
-- **Status:** Accepted as a record; the verdict is **NO-GO**, so no pool size is chosen and nothing downstream starts.
+- **Status:** Accepted. First run NO-GO; second run (after the re-plan below) **GO at M = 48**.
 - **Date:** 2026-11-04
 - **Source:** `benchmarks/reports/20261104T040955Z-apple-m5-pool-matrix.md` (single local run, Apple M5, Docker Desktop,
   2-CPU gateway limit, 4 configs x 3 repeats x 5 min idle / 6 min loaded, commit 6745d2e + dirty tree). Budgets were fixed
@@ -33,3 +33,10 @@ Owner's decision: shrink the responses, fix the stall measure, then re-run.
 - The event-loop check becomes the median over scrape intervals of `eventloop_lag_p99`, limit 50 ms with the same 20 %
   margin. The interval maximum failed on the M = 1 control, so it cannot rank pool sizes; it is still reported.
 - Every other budget, the rule and the repeats are unchanged. The run is kept awake with `caffeinate`.
+
+## Second run (2026-12-07)
+`benchmarks/reports/20261207T090218Z-apple-m5-pool-matrix.md` (single local run, same machine and limits): **GO, M = 48**.
+M = 12, 24 and 48 pass every budget with the margin in all repeats. Filtered `stats` 17.5 KiB, `upstreams` 4.0 KiB, poll
+p95 33.5 ms at M = 48; RSS 174 MiB; CPU 7 % loaded. The M = 1 control failed one check (filtered poll p95 about 56 ms,
+all repeats); the cause was not investigated, and the rule ranks only 48, 24 and 12. Provisional pool: 48 sets (12 lanes
+x 4 generations), to be re-measured on the chosen Linux host before launch.

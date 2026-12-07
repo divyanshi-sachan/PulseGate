@@ -515,3 +515,11 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 
 ## 2026-11-04 · M0 item D result: pool matrix NO-GO
 - Report `benchmarks/reports/20261104T040955Z-apple-m5-pool-matrix.md` (single local run). Verdict NO-GO: M = 12 fails. Filtered stats (~260 KiB vs 64 KiB) and upstreams (~38 KiB vs 16 KiB) exceed budget at every M including M = 1 (per-route payload, estimate was wrong); event-loop stall fails at M = 1 too (not pool-driven); some repeats had hygiene failures. Scrape size, heap, RSS and CPU pass with wide margin at M = 48. Budgets not changed. ADR-0064 records this. Work stops at this gate; the owner decides the re-plan. M0 status: A, B, C, F GO; D NO-GO; E NO-GO; G confirmed; H pending.
+
+## 2026-12-07 · Autonomous run starts: commit, shrink payload, re-run matrix
+- Owner authorised commit and push, chose shrink-and-re-run for the pool NO-GO, the fallback panel for request records, and no deployment.
+- Committed and pushed the pending tree; discarded the record prototype (ADR-0057, report kept); added `buckets=` (ADR-0058) and fixed the new lag measure before measuring (ADR-0064); made the 400-socket lease test send in waves.
+- Second matrix run started; its verdict is pending. Nothing from Milestone 1 started.
+
+## 2026-12-07 · Pool matrix GO at M = 48
+- Second run passes (ADR-0064). Milestone 0 complete; starting Milestone 1 (isolation core, G1-G9), with the Phase 1 site built in parallel in a worktree.

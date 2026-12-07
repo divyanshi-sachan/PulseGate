@@ -1,6 +1,13 @@
 # Project State
 
-_Last updated: 2026-10-31 (portfolio improvements 1–3 done, 4–5 in progress; see docs/plans/portfolio-improvements.md)_
+_Last updated: 2026-12-07 (autonomous run; pool matrix re-running)_
+
+## Autonomous run (2026-12-07, current)
+- Owner's decisions: Claude commits and pushes at green checkpoints (no Claude attribution); build all code, deploy nothing.
+- Pushed: `15f12ef` (pending month of work) and `0d19be5` (admin `buckets=`, new lag budget). 823 tests and mutations green.
+- Request records: not merged, headers-and-counters panel (ADR-0057).
+- **In progress:** second pool-sizing matrix (ADR-0064 re-plan). Milestone 1 (isolation core, G1-G9) starts only if it passes;
+  on NO-GO, stop and bring the numbers to the owner. Then site, playground, dashboard screens, OpenAPI, CLI, MCP.
 
 ## Portfolio improvements (2026-10-31, `docs/plans/portfolio-improvements.md`)
 - **Done, uncommitted until the user commits:** item 1 steps (c) active health checks, (d) admin contract + dashboard targets,

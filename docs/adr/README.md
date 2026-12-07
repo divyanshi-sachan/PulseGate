@@ -63,5 +63,5 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0060](0060-license-and-contribution-policy.md) | License (Apache-2.0) and contribution policy | Accepted |
 | [0063](0063-release-process.md) | Release process (SemVer from 0.1.0, GHCR plan) | Accepted (plan; automation not implemented) |
 | [0058](0058-admin-read-additions.md) | Admin read filters (`stats?routes=`, `upstreams?ids=`) | Accepted (implemented; System/Keys/Configuration are Phase 3) |
-| [0064](0064-sandbox-sizing-result.md) | Sandbox sizing result (pool matrix) | Accepted (record; verdict NO-GO) |
+| [0064](0064-sandbox-sizing-result.md) | Sandbox sizing result (pool matrix) | Accepted (GO at M = 48 on the second run) |
 | [0057](0057-request-records.md) | No request records; headers-and-counters panel | Accepted |
