@@ -1,0 +1,11 @@
+{
+  "name": "@pulsegate/design",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "PulseGate design tokens shared by the dashboard and the website",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css"
+  }
+}

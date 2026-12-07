@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "pnpm -r run build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p apps/dashboard/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/dashboard/tsconfig.json && tsc -p apps/site/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -30,6 +30,8 @@
     "test:mutations": "node scripts/mutation-check.ts",
     "bench:stats": "node --expose-gc --conditions=@pulsegate/source scripts/bench-stats-window.ts",
     "bundle:check": "node scripts/check-bundle.ts",
+    "site:build": "pnpm --filter @pulsegate/site build:site",
+    "site:check-html": "pnpm site:build && node scripts/check-site-html.ts apps/site/dist",
     "dev:dashboard": "docker compose -f docker-compose.yml -f docker-compose.dashboard.yml up --build",
     "dev:dashboard:down": "docker compose -f docker-compose.yml -f docker-compose.dashboard.yml down",
     "test:e2e": "scripts/e2e.sh",

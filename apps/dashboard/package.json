@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@pulsegate/admin-contract": "workspace:*",
+    "@pulsegate/design": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "19.3.1",

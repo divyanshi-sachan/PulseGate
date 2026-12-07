@@ -13,9 +13,11 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/dashboard/package.json apps/dashboard/
 COPY apps/gateway/package.json apps/gateway/
+COPY apps/site/package.json apps/site/
 COPY packages/admin-contract/package.json packages/admin-contract/
 COPY packages/cache/package.json packages/cache/
 COPY packages/config/package.json packages/config/
+COPY packages/design/package.json packages/design/
 COPY packages/observability/package.json packages/observability/
 COPY packages/playground-core/package.json packages/playground-core/
 COPY packages/rate-limiter/package.json packages/rate-limiter/

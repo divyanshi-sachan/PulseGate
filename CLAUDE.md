@@ -102,7 +102,7 @@ breaker permits and retries; ADR-0028, 0031, 0033). New workspace packages must 
 Clients file (`PULSEGATE_CLIENTS`, example `config/clients.example.yaml`) holds SHA-256 key digests only.
 Unit tests sit next to code in `src/`; socket-level integration tests with mock upstreams in `apps/gateway/test/`.
 `apps/dashboard` (React 19 + Vite 8, browser code: own tsconfig, jsdom Vitest project, react-hooks lint; validates
-every API response with `@pulsegate/admin-contract`; tokens in `src/design/tokens.css`; strict CSP, so no inline
+every API response with `@pulsegate/admin-contract`; tokens in `packages/design` (shared with the website, ADR-0062); strict CSP, so no inline
 scripts or styles; data shaping only in `src/data/`, colours only via CSS classes; polling via `usePoll`; ADR-0041, 0042).
 `examples/mock-upstreams` (dev/demo upstream with `_delay`/`_status`/`_reset`/`_bytes`/`_failRate` query faults, and the
 deterministic `_failTimes=<n>&_key=<k>` for exact retry/breaker tests, ADR-0044).
@@ -139,6 +139,7 @@ pnpm format           # prettier --write (markdown is excluded)
 pnpm build            # tsc per package → dist (topological)
 pnpm keygen --client <id>   # new API key (shown once) + SHA-256 snippet for the clients file (ADR-0031)
 pnpm --filter @pulsegate/gateway dev   # run gateway from source (PULSEGATE_CONFIG, LOG_LEVEL)
+pnpm site:check-html  # prerender apps/site and check HTML, SEO, CSP, links and claims (also in CI)
 pnpm dev:up           # docker compose up --build: gateway :8080 + orders/payments mocks (ADR-0029)
 pnpm dev:down         # docker compose down
 pnpm dev:distributed  # + Redis and a second gateway on :8081 sharing one budget (ADR-0034)
