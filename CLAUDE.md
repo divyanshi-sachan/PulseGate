@@ -93,6 +93,8 @@ namespaces or parameter properties (`erasableSyntaxOnly`). Existing: `packages/s
 `packages/reliability` (CircuitBreaker + registry, retry policy; ADR-0033),
 `packages/testing` (dev-only: Testcontainers Redis + fault-injecting TcpProxy),
 `packages/admin-contract` (browser-safe Zod contracts for /admin/api/*, shared with the dashboard; ADR-0038),
+`packages/playground-core` (playground isolation: lease pool, cleanup, clean predicate, metric scoping; gates G1-G9 in
+its `test/`; ADR-0056),
 `packages/cache` (MemoryResponseCache + cacheability rules; ADR-0036), `packages/observability` (bounded Prometheus
 metrics, served at `/metrics` on the operations listener; ADR-0036),
 `apps/gateway` (upstream targets with load balancing, ejection and active checks, ADR-0051; opt-in Redis token leasing, ADR-0053; opt-in tracing, ADR-0054; Fastify listeners, admin API on 9090 only with `ADMIN_TOKEN` ≥ 32 chars, ADR-0039; dashboard files at `/admin/ui/` from `PULSEGATE_ADMIN_UI_DIR`, ADR-0040; validate → match → ApiKeyAuthenticator → rate limit → ProxyService executor with

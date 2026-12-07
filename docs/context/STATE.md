@@ -1,13 +1,15 @@
 # Project State
 
-_Last updated: 2026-12-07 (autonomous run; pool matrix re-running)_
+_Last updated: 2026-12-07 (autonomous run; Milestone 1 built, site to merge)_
 
 ## Autonomous run (2026-12-07, current)
 - Owner's decisions: Claude commits and pushes at green checkpoints (no Claude attribution); build all code, deploy nothing.
 - Pushed: `15f12ef` (pending month of work) and `0d19be5` (admin `buckets=`, new lag budget). 823 tests and mutations green.
 - Request records: not merged, headers-and-counters panel (ADR-0057).
-- **In progress:** second pool-sizing matrix (ADR-0064 re-plan). Milestone 1 (isolation core, G1-G9) starts only if it passes;
-  on NO-GO, stop and bring the numbers to the owner. Then site, playground, dashboard screens, OpenAPI, CLI, MCP.
+- Pool matrix: GO at M = 48 (ADR-0064), pushed in `36574c1`. Milestone 0 complete.
+- Milestone 1 built, not yet committed: `packages/playground-core` with gates G1-G9 and 12 mutations (ADR-0056); check green
+  (854 tests). Phase 1 site is committed on `worktree-agent-a0e778172c7f67962` (`472d992`, ADR-0061/0062), not yet merged.
+- Next: commit M1, merge the site, then playground BFF and UI, dashboard screens, OpenAPI, CLI, MCP.
 
 ## Portfolio improvements (2026-10-31, `docs/plans/portfolio-improvements.md`)
 - **Done, uncommitted until the user commits:** item 1 steps (c) active health checks, (d) admin contract + dashboard targets,

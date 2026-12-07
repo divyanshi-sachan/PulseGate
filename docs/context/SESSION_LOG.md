@@ -523,3 +523,7 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 
 ## 2026-12-07 · Pool matrix GO at M = 48
 - Second run passes (ADR-0064). Milestone 0 complete; starting Milestone 1 (isolation core, G1-G9), with the Phase 1 site built in parallel in a worktree.
+
+## 2026-12-07 · Milestone 1: isolation core and gates G1-G9
+- Added `packages/playground-core` (ADR-0056); 30 gate tests pass against the real gateway and mocks under a fake clock; gate mutations killed; `pnpm check` green with 854 tests. Not yet committed.
+- Phase 1 site built by a parallel agent (`472d992` on its worktree branch); merge pending. Not viewed in a browser.

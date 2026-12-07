@@ -17,6 +17,7 @@ COPY packages/admin-contract/package.json packages/admin-contract/
 COPY packages/cache/package.json packages/cache/
 COPY packages/config/package.json packages/config/
 COPY packages/observability/package.json packages/observability/
+COPY packages/playground-core/package.json packages/playground-core/
 COPY packages/rate-limiter/package.json packages/rate-limiter/
 COPY packages/reliability/package.json packages/reliability/
 COPY packages/testing/package.json packages/testing/

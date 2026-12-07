@@ -183,6 +183,22 @@ importers:
         specifier: 15.1.3
         version: 15.1.3
 
+  packages/playground-core:
+    dependencies:
+      '@pulsegate/admin-contract':
+        specifier: workspace:*
+        version: link:../admin-contract
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pulsegate/config':
+        specifier: workspace:*
+        version: link:../config
+      '@pulsegate/rate-limiter':
+        specifier: workspace:*
+        version: link:../rate-limiter
+
   packages/rate-limiter:
     dependencies:
       ioredis:
