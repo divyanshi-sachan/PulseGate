@@ -17,8 +17,10 @@ COPY apps/playground-api/package.json apps/playground-api/
 COPY apps/site/package.json apps/site/
 COPY packages/admin-contract/package.json packages/admin-contract/
 COPY packages/cache/package.json packages/cache/
+COPY packages/cli/package.json packages/cli/
 COPY packages/config/package.json packages/config/
 COPY packages/design/package.json packages/design/
+COPY packages/mcp/package.json packages/mcp/
 COPY packages/observability/package.json packages/observability/
 COPY packages/playground-core/package.json packages/playground-core/
 COPY packages/rate-limiter/package.json packages/rate-limiter/

@@ -5,6 +5,9 @@ import {
   statsResponseSchema,
   upstreamsResponseSchema,
   type CacheResponse,
+  type ClientsResponse,
+  type ConfigResponse,
+  type SystemResponse,
   type RateLimitsResponse,
   type RoutesResponse,
   type StatsResponse,
@@ -173,6 +176,9 @@ export function fakeApi(answers: {
   routes?: () => Promise<RoutesResponse>;
   rateLimits?: () => Promise<RateLimitsResponse>;
   cache?: () => Promise<CacheResponse>;
+  system?: () => Promise<SystemResponse>;
+  clients?: () => Promise<ClientsResponse>;
+  config?: () => Promise<ConfigResponse>;
 }): AdminApi {
   const missing = () => Promise.reject(new Error('not used in this test'));
   return {
@@ -181,6 +187,9 @@ export function fakeApi(answers: {
     routes: answers.routes ?? missing,
     rateLimits: answers.rateLimits ?? missing,
     cache: answers.cache ?? missing,
+    system: answers.system ?? missing,
+    clients: answers.clients ?? missing,
+    config: answers.config ?? missing,
   };
 }
 

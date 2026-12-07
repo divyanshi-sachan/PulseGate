@@ -7,6 +7,10 @@ export const SCREENS = [
   { id: 'upstreams', label: 'Upstreams', path: 'upstreams' },
   { id: 'cache', label: 'Cache', path: 'cache' },
   { id: 'rate-limits', label: 'Rate limits', path: 'rate-limits' },
+  { id: 'keys', label: 'Keys', path: 'keys' },
+  { id: 'configuration', label: 'Configuration', path: 'configuration' },
+  { id: 'system', label: 'System', path: 'system' },
+  { id: 'guides', label: 'Guides', path: 'guides' },
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number]['id'];

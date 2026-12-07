@@ -1064,6 +1064,9 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
             };
           },
           verifier,
+          clients: options.clients,
+          ready: () => ready,
+          tracingEnabled: tracer !== undefined,
           fastifyOptions: baseOptions(options),
           ...(ui === undefined ? {} : { ui }),
         });

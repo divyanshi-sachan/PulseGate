@@ -229,6 +229,85 @@ export const cacheResponseSchema = z.strictObject({
   ),
 });
 
+// ---- System, Keys, Configuration (ADR-0065): explicit allowlists, every field mapped by hand in the gateway. ----
+
+const listenerSchema = z.strictObject({ host: z.string(), port: count });
+
+export const systemResponseSchema = z.strictObject({
+  ...envelopeSchema.shape,
+  version: z.string(),
+  nodeVersion: z.string(),
+  ready: z.boolean(),
+  uptimeSeconds: count,
+  listeners: z.strictObject({
+    public: listenerSchema,
+    admin: listenerSchema,
+    operations: listenerSchema,
+  }),
+  limits: z.strictObject({ maxRequestBodyBytes: count, maxResponseBodyBytes: count }),
+  shutdownTimeoutMs: count,
+  rateLimit: z.strictObject({
+    mode: z.enum(['local', 'redis']),
+    healthy: z.boolean(),
+    degraded: z.boolean(),
+    /** host:port only (ADR-0034). */
+    target: z.string().nullable(),
+  }),
+  tracingEnabled: z.boolean(),
+  counts: z.strictObject({ routes: count, upstreams: count, clients: count }),
+});
+
+/** Client ids, key ids, expiry and the disabled flag. Never digests, names or key material. */
+export const clientsResponseSchema = z.strictObject({
+  ...envelopeSchema.shape,
+  clients: z.array(
+    z.strictObject({
+      id: routeId,
+      enabled: z.boolean(),
+      keys: z.array(z.strictObject({ id: routeId, expiresAt: z.string().nullable() })),
+    }),
+  ),
+});
+
+export const configResponseSchema = z.strictObject({
+  ...envelopeSchema.shape,
+  server: z.strictObject({ acceptRequestId: z.boolean(), trustedProxies: z.array(z.string()) }),
+  rateLimit: z.strictObject({
+    mode: z.enum(['local', 'redis']),
+    redisFailurePolicy: z.enum(['open', 'closed']).nullable(),
+    maxBuckets: count,
+    commandTimeoutMs: count,
+  }),
+  responseCache: z.strictObject({ maxEntries: count, maxBytes: count }),
+  tracing: z.strictObject({ enabled: z.boolean(), sampleRatio: z.number().min(0).max(1) }),
+  upstreams: z.array(
+    z.strictObject({
+      id: routeId,
+      targets: z.array(z.string()),
+      loadBalancing: z.enum(['round-robin', 'least-connections']),
+      outlierEjection: z.strictObject({
+        consecutiveFailures: count,
+        ejectionMs: count,
+        maxEjectedPercent: count,
+      }),
+      healthCheck: z
+        .strictObject({
+          path: z.string(),
+          intervalMs: count,
+          timeoutMs: count,
+          unhealthyThreshold: count,
+          healthyThreshold: count,
+        })
+        .nullable(),
+      circuitBreaker: breakerSchema.shape.settings,
+    }),
+  ),
+  routes: routesResponseSchema.shape.routes,
+});
+
+export type SystemResponse = z.infer<typeof systemResponseSchema>;
+export type ClientsResponse = z.infer<typeof clientsResponseSchema>;
+export type ConfigResponse = z.infer<typeof configResponseSchema>;
 export type Percentile = z.infer<typeof percentileSchema>;
 export type Latency = z.infer<typeof latencySchema>;
 export type RouteCounters = z.infer<typeof routeCountersSchema>;

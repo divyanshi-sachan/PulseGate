@@ -59,7 +59,7 @@ export default function Overview({ api, onUnauthorized }: ScreenProps) {
             {isQuiet(stats.total) ? (
               <EmptyState title="No traffic in the last 5 minutes">
                 Send requests through the gateway&apos;s public port (8080 by default); they appear
-                here within 5 seconds.
+                here within 5 seconds. The Guides screen has ready-to-copy requests for your routes.
               </EmptyState>
             ) : (
               <div className="pg-chart-grid">

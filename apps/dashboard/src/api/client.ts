@@ -1,10 +1,16 @@
 import {
   cacheResponseSchema,
+  clientsResponseSchema,
+  configResponseSchema,
+  systemResponseSchema,
   rateLimitsResponseSchema,
   routesResponseSchema,
   statsResponseSchema,
   upstreamsResponseSchema,
   type CacheResponse,
+  type ClientsResponse,
+  type ConfigResponse,
+  type SystemResponse,
   type RateLimitsResponse,
   type RoutesResponse,
   type StatsResponse,
@@ -42,6 +48,9 @@ export interface AdminApi {
   routes: (signal?: AbortSignal) => Promise<RoutesResponse>;
   rateLimits: (signal?: AbortSignal) => Promise<RateLimitsResponse>;
   cache: (signal?: AbortSignal) => Promise<CacheResponse>;
+  system: (signal?: AbortSignal) => Promise<SystemResponse>;
+  clients: (signal?: AbortSignal) => Promise<ClientsResponse>;
+  config: (signal?: AbortSignal) => Promise<ConfigResponse>;
 }
 
 export interface AdminApiOptions {
@@ -134,5 +143,8 @@ export function createAdminApi(options: AdminApiOptions): AdminApi {
     routes: (signal) => get('routes', routesResponseSchema, signal),
     rateLimits: (signal) => get('rate-limits', rateLimitsResponseSchema, signal),
     cache: (signal) => get('cache', cacheResponseSchema, signal),
+    system: (signal) => get('system', systemResponseSchema, signal),
+    clients: (signal) => get('clients', clientsResponseSchema, signal),
+    config: (signal) => get('config', configResponseSchema, signal),
   };
 }

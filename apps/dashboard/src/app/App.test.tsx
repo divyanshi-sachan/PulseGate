@@ -15,7 +15,16 @@ import { App, SESSION_EXPIRED } from './App.tsx';
 
 function api(stats: AdminApi['stats']): AdminApi {
   const unused = () => Promise.reject(new Error('not used'));
-  return { stats, upstreams: unused, routes: unused, rateLimits: unused, cache: unused };
+  return {
+    stats,
+    upstreams: unused,
+    routes: unused,
+    rateLimits: unused,
+    cache: unused,
+    system: unused,
+    clients: unused,
+    config: unused,
+  };
 }
 
 describe('app shell', () => {

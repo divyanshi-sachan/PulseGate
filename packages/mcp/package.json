@@ -1,0 +1,33 @@
+{
+  "name": "@pulsegate/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Optional read-only MCP server over the admin API and offline helpers",
+  "type": "module",
+  "bin": {
+    "pulsegate-mcp": "./dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "@pulsegate/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@pulsegate/cli": "workspace:*",
+    "@pulsegate/config": "workspace:*",
+    "@pulsegate/shared": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@pulsegate/gateway": "workspace:*"
+  }
+}

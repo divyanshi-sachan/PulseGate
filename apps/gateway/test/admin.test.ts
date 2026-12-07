@@ -2,6 +2,9 @@ import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
   cacheResponseSchema,
+  clientsResponseSchema,
+  configResponseSchema,
+  systemResponseSchema,
   rateLimitsResponseSchema,
   routesResponseSchema,
   statsResponseSchema,
@@ -40,6 +43,9 @@ const ENDPOINTS = {
   '/admin/api/routes': routesResponseSchema,
   '/admin/api/rate-limits': rateLimitsResponseSchema,
   '/admin/api/cache': cacheResponseSchema,
+  '/admin/api/system': systemResponseSchema,
+  '/admin/api/clients': clientsResponseSchema,
+  '/admin/api/config': configResponseSchema,
 } as const;
 
 const ROUTES: RouteDef[] = [
@@ -189,7 +195,7 @@ describe('admin listener: enablement and token rules (ADR-0020)', () => {
 });
 
 describe('admin listener: authentication on every route (plan §5)', () => {
-  it('registers the five API routes behind the token and only the UI routes as public', async () => {
+  it('registers the eight API routes behind the token and only the UI routes as public', async () => {
     const { gateway } = await setup();
     const gets = (isPublic: boolean) =>
       gateway.adminRoutes

@@ -14,6 +14,10 @@ const SCREEN_COMPONENTS: Record<ScreenId, ComponentType<ScreenProps>> = {
   upstreams: lazy(() => import('../screens/Upstreams.tsx')),
   cache: lazy(() => import('../screens/Cache.tsx')),
   'rate-limits': lazy(() => import('../screens/RateLimits.tsx')),
+  keys: lazy(() => import('../screens/Keys.tsx')),
+  configuration: lazy(() => import('../screens/Configuration.tsx')),
+  system: lazy(() => import('../screens/System.tsx')),
+  guides: lazy(() => import('../screens/Guides.tsx')),
 };
 
 export interface AppProps {

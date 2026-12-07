@@ -96,6 +96,8 @@ namespaces or parameter properties (`erasableSyntaxOnly`). Existing: `packages/s
 `packages/playground-core` (playground isolation: lease pool, cleanup, clean predicate, metric scoping; gates G1-G9 in
 its `test/`; ADR-0056),
 `apps/playground-api` (playground backend over the core, serves the site; ADR-0059; the UI is `apps/site/src/playground/`),
+`packages/cli` (the `pulsegate` command) and `packages/mcp` (optional read-only MCP server; ADR-0067; admin OpenAPI in
+`docs/openapi/`, regenerate with `pnpm openapi:gen`, ADR-0066),
 `packages/cache` (MemoryResponseCache + cacheability rules; ADR-0036), `packages/observability` (bounded Prometheus
 metrics, served at `/metrics` on the operations listener; ADR-0036),
 `apps/gateway` (upstream targets with load balancing, ejection and active checks, ADR-0051; opt-in Redis token leasing, ADR-0053; opt-in tracing, ADR-0054; Fastify listeners, admin API on 9090 only with `ADMIN_TOKEN` ≥ 32 chars, ADR-0039; dashboard files at `/admin/ui/` from `PULSEGATE_ADMIN_UI_DIR`, ADR-0040; validate → match → ApiKeyAuthenticator → rate limit → ProxyService executor with

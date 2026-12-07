@@ -1,16 +1,20 @@
 import type {
   CacheResponse,
+  ClientsResponse,
+  ConfigResponse,
   RateLimitsResponse,
   RoutesResponse,
   StatsResponse,
+  SystemResponse,
   UpstreamsResponse,
 } from '@pulsegate/admin-contract';
 import type { MemoryCacheStats } from '@pulsegate/cache';
-import type { GatewayConfig } from '@pulsegate/config';
+import type { ClientsConfig, GatewayConfig, RouteConfig } from '@pulsegate/config';
 import type { StatsWindow } from '@pulsegate/observability';
 import type { CircuitBreakerRegistry } from '@pulsegate/reliability';
 import { GatewayError } from '@pulsegate/shared';
 import { createReadStream } from 'node:fs';
+import { createRequire } from 'node:module';
 import fastify, { type FastifyReply, type FastifyServerOptions } from 'fastify';
 import type { AdminTokenVerifier } from './admin-token.ts';
 import type { UpstreamRegistry } from '../proxy/upstream-registry.ts';
@@ -41,6 +45,10 @@ export interface AdminServerDeps {
   rateLimitBackend: () => RateLimitBackend;
   verifier: AdminTokenVerifier;
   fastifyOptions: FastifyServerOptions;
+  /** Loaded clients file, if any; only ids, expiry and the disabled flag leave this module. */
+  clients?: ClientsConfig | undefined;
+  ready: () => boolean;
+  tracingEnabled: boolean;
   /** Dashboard build to serve under /admin/ui/; without it those paths are 404. */
   ui?: StaticUi;
 }
@@ -58,6 +66,51 @@ function sendError(reply: FastifyReply, error: GatewayError, requestId: string):
     .header('content-type', 'application/json; charset=utf-8')
     .header('x-request-id', requestId)
     .send(error.toBody(requestId));
+}
+
+const { version } = createRequire(import.meta.url)('../../package.json') as { version: string };
+
+/** One route's configuration, field by field: no clients, keys or credentials (plan §5.1). */
+function routeView(route: RouteConfig): RoutesResponse['routes'][number] {
+  return {
+    id: route.id,
+    pathPrefix: route.pathPrefix,
+    methods: [...route.methods],
+    upstreamId: route.upstreamId,
+    stripPrefix: route.stripPrefix,
+    authRequired: route.auth.required,
+    rateLimit: {
+      capacity: route.rateLimit.capacity,
+      refillRatePerSecond: route.rateLimit.refillRatePerSecond,
+    },
+    timeoutMs: route.timeoutMs,
+    attemptTimeoutMs: route.attemptTimeoutMs ?? null,
+    retries: {
+      maxAttempts: route.retries.maxAttempts,
+      baseDelayMs: route.retries.baseDelayMs,
+      maxDelayMs: route.retries.maxDelayMs,
+      retryableStatuses: [...route.retries.retryableStatuses],
+    },
+    cache: route.cache.enabled
+      ? {
+          enabled: true,
+          ttlSeconds: route.cache.ttlSeconds,
+          scope: route.cache.scope,
+          varyHeaders: [...route.cache.varyHeaders],
+          maxResponseBytes: route.cache.maxResponseBytes,
+        }
+      : {
+          enabled: false,
+          ttlSeconds: null,
+          scope: null,
+          varyHeaders: [],
+          maxResponseBytes: null,
+        },
+    forwarding: {
+      authorization: route.forwarding.authorization,
+      forwardedHost: route.forwarding.forwardedHost,
+    },
+  };
 }
 
 /**
@@ -228,45 +281,7 @@ export function buildAdminServer(deps: AdminServerDeps) {
   // Configuration only: no clients, keys or credentials (plan §5.1).
   app.get('/admin/api/routes', (): RoutesResponse => ({
     ...stats.envelope(),
-    routes: config.routes.map((route) => ({
-      id: route.id,
-      pathPrefix: route.pathPrefix,
-      methods: [...route.methods],
-      upstreamId: route.upstreamId,
-      stripPrefix: route.stripPrefix,
-      authRequired: route.auth.required,
-      rateLimit: {
-        capacity: route.rateLimit.capacity,
-        refillRatePerSecond: route.rateLimit.refillRatePerSecond,
-      },
-      timeoutMs: route.timeoutMs,
-      attemptTimeoutMs: route.attemptTimeoutMs ?? null,
-      retries: {
-        maxAttempts: route.retries.maxAttempts,
-        baseDelayMs: route.retries.baseDelayMs,
-        maxDelayMs: route.retries.maxDelayMs,
-        retryableStatuses: [...route.retries.retryableStatuses],
-      },
-      cache: route.cache.enabled
-        ? {
-            enabled: true,
-            ttlSeconds: route.cache.ttlSeconds,
-            scope: route.cache.scope,
-            varyHeaders: [...route.cache.varyHeaders],
-            maxResponseBytes: route.cache.maxResponseBytes,
-          }
-        : {
-            enabled: false,
-            ttlSeconds: null,
-            scope: null,
-            varyHeaders: [],
-            maxResponseBytes: null,
-          },
-      forwarding: {
-        authorization: route.forwarding.authorization,
-        forwardedHost: route.forwarding.forwardedHost,
-      },
-    })),
+    routes: config.routes.map(routeView),
   }));
 
   app.get('/admin/api/rate-limits', (): RateLimitsResponse => ({
@@ -312,6 +327,106 @@ export function buildAdminServer(deps: AdminServerDeps) {
       ),
     };
   });
+
+  // Allowlisted read-only views (ADR-0065): built field by field, never by serialising an internal object.
+  app.get('/admin/api/system', (): SystemResponse => {
+    const envelope = stats.envelope();
+    const backend = deps.rateLimitBackend();
+    const listener = ({ host, port }: { host: string; port: number }) => ({ host, port });
+    return {
+      ...envelope,
+      version,
+      nodeVersion: process.versions.node,
+      ready: deps.ready(),
+      uptimeSeconds: Math.max(
+        0,
+        Math.floor((envelope.generatedAt - envelope.instance.startedAt) / 1000),
+      ),
+      listeners: {
+        public: listener(config.server),
+        admin: listener(config.admin),
+        operations: listener(config.operations),
+      },
+      limits: {
+        maxRequestBodyBytes: config.server.limits.maxRequestBodyBytes,
+        maxResponseBodyBytes: config.server.limits.maxResponseBodyBytes,
+      },
+      shutdownTimeoutMs: config.server.shutdownTimeoutMs,
+      rateLimit: {
+        mode: config.rateLimit.mode,
+        healthy: backend.healthy,
+        degraded: backend.degraded,
+        target: backend.target,
+      },
+      tracingEnabled: deps.tracingEnabled,
+      counts: {
+        routes: config.routes.length,
+        upstreams: config.upstreams.length,
+        clients: deps.clients?.clients.length ?? 0,
+      },
+    };
+  });
+
+  app.get('/admin/api/clients', (): ClientsResponse => ({
+    ...stats.envelope(),
+    clients: (deps.clients?.clients ?? []).map((client) => ({
+      id: client.id,
+      enabled: client.enabled,
+      keys: client.keys.map((key) => ({
+        id: key.id,
+        expiresAt: key.expiresAtMs === undefined ? null : new Date(key.expiresAtMs).toISOString(),
+      })),
+    })),
+  }));
+
+  app.get('/admin/api/config', (): ConfigResponse => ({
+    ...stats.envelope(),
+    server: {
+      acceptRequestId: config.server.acceptRequestId,
+      trustedProxies: [...config.server.trustedProxies],
+    },
+    rateLimit: {
+      mode: config.rateLimit.mode,
+      redisFailurePolicy:
+        config.rateLimit.mode === 'redis' ? config.rateLimit.redisFailurePolicy : null,
+      maxBuckets: config.rateLimit.maxBuckets,
+      commandTimeoutMs: config.rateLimit.redis.commandTimeoutMs,
+    },
+    responseCache: {
+      maxEntries: config.responseCache.maxEntries,
+      maxBytes: config.responseCache.maxBytes,
+    },
+    // The collector endpoint is deliberately absent: a URL can carry credentials.
+    tracing: { enabled: deps.tracingEnabled, sampleRatio: config.tracing.sampleRatio },
+    upstreams: config.upstreams.map((upstream) => ({
+      id: upstream.id,
+      targets: upstream.targets.map((target) => target.baseUrl),
+      loadBalancing: upstream.loadBalancing,
+      outlierEjection: {
+        consecutiveFailures: upstream.outlierEjection.consecutiveFailures,
+        ejectionMs: upstream.outlierEjection.ejectionMs,
+        maxEjectedPercent: upstream.outlierEjection.maxEjectedPercent,
+      },
+      healthCheck:
+        upstream.healthCheck === undefined
+          ? null
+          : {
+              path: upstream.healthCheck.path,
+              intervalMs: upstream.healthCheck.intervalMs,
+              timeoutMs: upstream.healthCheck.timeoutMs,
+              unhealthyThreshold: upstream.healthCheck.unhealthyThreshold,
+              healthyThreshold: upstream.healthCheck.healthyThreshold,
+            },
+      circuitBreaker: {
+        failureThreshold: upstream.circuitBreaker.failureThreshold,
+        openDurationMs: upstream.circuitBreaker.openDurationMs,
+        halfOpenMaxRequests: upstream.circuitBreaker.halfOpenMaxRequests,
+        halfOpenSuccessThreshold: upstream.circuitBreaker.halfOpenSuccessThreshold,
+        failureStatuses: [...upstream.circuitBreaker.failureStatuses],
+      },
+    })),
+    routes: config.routes.map(routeView),
+  }));
 
   return { app, routes };
 }

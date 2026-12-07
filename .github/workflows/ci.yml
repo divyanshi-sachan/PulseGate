@@ -29,6 +29,8 @@ jobs:
       - name: Format, lint, typecheck, tests (incl. Redis outage/recovery/concurrency)
         run: pnpm check
       - run: pnpm build
+      - name: Admin OpenAPI document matches the contracts (ADR-0066)
+        run: pnpm openapi:check
       - name: Dashboard bundle budget and inline-code check (plan §3, ADR-0040)
         run: pnpm bundle:check
       - name: Website prerender and HTML/SEO check (ADR-0062)

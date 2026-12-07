@@ -7,7 +7,16 @@ import { TokenGate } from './TokenGate.tsx';
 
 function apiAnswering(stats: AdminApi['stats']): AdminApi {
   const unused = () => Promise.reject(new Error('not used'));
-  return { stats, upstreams: unused, routes: unused, rateLimits: unused, cache: unused };
+  return {
+    stats,
+    upstreams: unused,
+    routes: unused,
+    rateLimits: unused,
+    cache: unused,
+    system: unused,
+    clients: unused,
+    config: unused,
+  };
 }
 
 function renderGate(stats: AdminApi['stats']) {
