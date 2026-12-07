@@ -108,6 +108,31 @@ function metricValue(text: string, name: string, labels: string): number {
 }
 
 describe('request deduplication (ADR-0050)', () => {
+  it('counts coalesced requests in the stats window the admin API reads', async () => {
+    const gated = await gatedUpstream();
+    const logs = captureLogs();
+    const gw = await startGateway(
+      configFor(gated.upstream.url, [
+        { cache: { enabled: true, ttlSeconds: 60, scope: 'shared' } },
+      ]),
+      { ...logs.options, clients, adminToken: 'admin-token-for-tests-0123456789abcdef' },
+    );
+    cleanups.push(() => gw.close());
+    const pending = burst(gw, 8);
+    await vi.waitFor(() => {
+      expect(gw.gateway.coalescing.stats().waiters).toBe(7);
+    });
+    gated.release();
+    await Promise.all(pending);
+    await send(gw.port, { path: '/api/orders/item' }); // one plain hit afterwards
+
+    const series = gw.gateway.stats?.routeSeries('route-0');
+    expect(series?.window.counters.cache).toEqual({ hit: 1, miss: 1, bypass: 0, coalesced: 7 });
+    // Lookups = 1 hit + 1 miss + 7 coalesced; coalesced requests are lookups that did not hit.
+    expect(series?.window.rates.cacheCoalescedRate).toBeCloseTo(7 / 9, 10);
+    expect(series?.window.rates.cacheHitRatio).toBeCloseTo(1 / 9, 10);
+  });
+
   it('makes one upstream call for concurrent misses and serves the rest from its entry', async () => {
     const gated = await gatedUpstream();
     const { gw, logs } = await gateway(gated);

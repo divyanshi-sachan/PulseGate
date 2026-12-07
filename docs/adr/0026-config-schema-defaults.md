@@ -16,6 +16,8 @@ including the request and response size-limit keys ADR-0018 deferred.
 |---|---|---|
 | `server.host` / `server.port` | `0.0.0.0` / `8080` | Public listener |
 | `server.trustedProxies` | `[]` | IPs or CIDRs (ADR-0021) |
+| `server.acceptRequestId` | `false` | adopt a client `X-Request-ID` matching `^[A-Za-z0-9._-]{8,64}$` (ADR-0054) |
+| `tracing.enabled` / `sampleRatio` / `serviceName` | `false` / `1` / `pulsegate` | off unless enabled or `OTEL_EXPORTER_OTLP_ENDPOINT` is set; `endpoint` has no default (ADR-0054) |
 | `server.limits.maxRequestBodyBytes` | `1048576` (1 MiB) | Over the limit → 413 (ADR-0018) |
 | `server.limits.maxResponseBodyBytes` | `10485760` (10 MiB) | Over the limit → 502 `UPSTREAM_RESPONSE_TOO_LARGE` |
 | `server.shutdownTimeoutMs` | `10000` | Drain deadline on SIGTERM, 0–120000 (added by ADR-0030) |

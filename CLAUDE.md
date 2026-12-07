@@ -95,7 +95,7 @@ namespaces or parameter properties (`erasableSyntaxOnly`). Existing: `packages/s
 `packages/admin-contract` (browser-safe Zod contracts for /admin/api/*, shared with the dashboard; ADR-0038),
 `packages/cache` (MemoryResponseCache + cacheability rules; ADR-0036), `packages/observability` (bounded Prometheus
 metrics, served at `/metrics` on the operations listener; ADR-0036),
-`apps/gateway` (Fastify listeners, admin API on 9090 only with `ADMIN_TOKEN` ≥ 32 chars, ADR-0039; dashboard files at `/admin/ui/` from `PULSEGATE_ADMIN_UI_DIR`, ADR-0040; validate → match → ApiKeyAuthenticator → rate limit → ProxyService executor with
+`apps/gateway` (upstream targets with load balancing, ejection and active checks, ADR-0051; opt-in Redis token leasing, ADR-0053; opt-in tracing, ADR-0054; Fastify listeners, admin API on 9090 only with `ADMIN_TOKEN` ≥ 32 chars, ADR-0039; dashboard files at `/admin/ui/` from `PULSEGATE_ADMIN_UI_DIR`, ADR-0040; validate → match → ApiKeyAuthenticator → rate limit → ProxyService executor with
 breaker permits and retries; ADR-0028, 0031, 0033). New workspace packages must also be added to the Dockerfile's manifest COPY list.
 Clients file (`PULSEGATE_CLIENTS`, example `config/clients.example.yaml`) holds SHA-256 key digests only.
 Unit tests sit next to code in `src/`; socket-level integration tests with mock upstreams in `apps/gateway/test/`.
@@ -147,6 +147,8 @@ pnpm --filter @pulsegate/dashboard dev   # dashboard on Vite, proxying /admin/ap
 pnpm bundle:check     # after pnpm build: dashboard JS budget (initial ≤ 120 KB, total ≤ 260 KB gz) + no inline code (also in CI)
 pnpm dev:dashboard    # docker compose stack + admin listener on 127.0.0.1:9090 (local-only ADMIN_TOKEN, see README)
 pnpm test:e2e         # fresh Docker stack + cross-container admin check + Playwright, always torn down (also in CI)
+pnpm test:failover    # Docker: kill 1 of 3 replicas under 200 rps, correctness gates (ADR-0051)
+pnpm test:faults      # Docker + Toxiproxy: fault scenarios T1-T6 (ADR-0052/0053), always torn down
 pnpm test:real        # opt-in: R1–R9 through the gateway against Postman Echo + httpbin, ≤ 30 requests (REAL_API_ONLY=echo|httpbin)
 pnpm bench            # opt-in k6 suite vs mocks (BENCH_PROFILE=quick|full, BENCH_ONLY=K4,K5); report from raw files only (ADR-0046)
 pnpm bench:inspect    # k6 script validation, no load (also in CI)
@@ -155,10 +157,8 @@ scripts/smoke-distributed.sh      # with dev:distributed running: exactly 30/100
 
 ## Git workflow
 
-- **The user commits and pushes; Claude never runs `git commit` or `git push`.** When a piece of work is done and
-  `pnpm check` passes, stop and give the user ready-to-run commands (one per `bash` block): `git add -A`,
-  `git status --short`, and `git commit` with a descriptive message ending in the `Co-Authored-By` line.
-  Wait for the user to confirm they committed, then continue with the next step.
+- **Claude commits and pushes to `main` at checkpoints** (user decision 2026-12-07), only when `pnpm check` passes.
+  Commits use the user's git identity only: no Claude mention and no `Co-Authored-By` line.
 - Remote: `origin` → https://github.com/divyanshi-sachan/PulseGate (branch `main`).
 
 ## Project slash commands

@@ -45,6 +45,7 @@ const ROUTE_COUNTERS = [
   'cacheHit',
   'cacheMiss',
   'cacheBypass',
+  'cacheCoalesced',
   'storeStored',
   'storeNotStorable',
   'storeTooLarge',
@@ -276,10 +277,15 @@ export class StatsWindow {
     this.#countRoute(routeId, 'rlUnavailable');
   }
 
-  recordCacheLookup(routeId: string, result: 'hit' | 'miss' | 'bypass'): void {
+  recordCacheLookup(routeId: string, result: 'hit' | 'miss' | 'bypass' | 'coalesced'): void {
     this.#countRoute(
       routeId,
-      { hit: 'cacheHit', miss: 'cacheMiss', bypass: 'cacheBypass' }[result],
+      {
+        hit: 'cacheHit',
+        miss: 'cacheMiss',
+        bypass: 'cacheBypass',
+        coalesced: 'cacheCoalesced',
+      }[result],
     );
   }
 
@@ -477,7 +483,12 @@ function routeCounters(read: (name: string) => number): RouteCounters {
     codes: Object.fromEntries(COUNTED_CODES.map((code) => [code, read(`code:${code}`)])),
     rl: { allowed: read('rlAllowed'), rejected: read('rlRejected'), degraded: read('rlDegraded') },
     rlUnavailable: read('rlUnavailable'),
-    cache: { hit: read('cacheHit'), miss: read('cacheMiss'), bypass: read('cacheBypass') },
+    cache: {
+      hit: read('cacheHit'),
+      miss: read('cacheMiss'),
+      bypass: read('cacheBypass'),
+      coalesced: read('cacheCoalesced'),
+    },
     store: {
       stored: read('storeStored'),
       notStorable: read('storeNotStorable'),

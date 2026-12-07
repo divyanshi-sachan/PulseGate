@@ -145,6 +145,23 @@ export class TargetSet {
     };
   }
 
+  /**
+   * Applies the verdict of an active health check (ADR-0051), after the checker's own hysteresis: `false` ejects a
+   * healthy target (same limits as passive ejection) or ejects a probing one again; `true` makes an ejected or probing
+   * target healthy at once, without waiting for `ejectionMs`.
+   */
+  reportCheck(index: number, healthy: boolean): void {
+    this.#readmitElapsed();
+    const target = this.#targets[index];
+    if (target === undefined) return;
+    if (healthy) {
+      target.consecutiveFailures = 0;
+      if (target.state !== 'healthy') this.#transition(target, 'healthy');
+    } else if (target.state !== 'ejected') {
+      this.#eject(target);
+    }
+  }
+
   snapshot(): TargetSnapshot[] {
     this.#readmitElapsed();
     return this.#targets.map((target) => ({

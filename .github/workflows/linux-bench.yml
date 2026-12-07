@@ -1,0 +1,67 @@
+# Capacity and soak on a GitHub-hosted Linux runner (ADR-0055): opt-in only. Repeats the chosen scenarios and uploads the
+# raw files; the aggregate (min / median / max across repeats) is built by scripts/linux-aggregate.ts and, per ADR-0055,
+# may be committed under benchmarks/reports/linux/ with its "shared runner" label.
+name: Linux benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Scenarios, e.g. K1,K4,SOAK'
+        required: true
+        default: 'K1,K4'
+      repeats:
+        description: 'Repeats (3 for a claim)'
+        required: true
+        default: '3'
+      soak_minutes:
+        description: 'Soak length per repeat, minutes (SOAK only)'
+        required: false
+        default: '60'
+      soak_rate:
+        description: 'Soak rate, rps'
+        required: false
+        default: '100'
+
+concurrency:
+  group: linux-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.4.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Repeats
+        run: |
+          for n in $(seq 1 "${{ inputs.repeats }}"); do
+            BENCH_REPEAT=$n pnpm bench || true
+          done
+        env:
+          BENCH_PROFILE: full
+          BENCH_ONLY: ${{ inputs.only }}
+          BENCH_RUNNER: gha-ubuntu-latest
+          BENCH_HOST_LABEL: gha-ubuntu
+          SOAK_MINUTES: ${{ inputs.soak_minutes }}
+          SOAK_RATE: ${{ inputs.soak_rate }}
+      - name: Aggregate (refuses on a missing scenario or a failed gate)
+        run: |
+          mkdir -p benchmarks/reports/linux
+          node scripts/linux-aggregate.ts "Linux runner, ${{ inputs.only }}" $(ls benchmarks/reports/*gha-ubuntu-full.json) \
+            > benchmarks/reports/linux/aggregate.md
+      - name: Raw results and aggregate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-bench-${{ github.run_id }}
+          path: |
+            benchmarks/reports/raw/
+            benchmarks/reports/linux/
+          retention-days: 30

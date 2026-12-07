@@ -1,0 +1,27 @@
+# ADR-0064: Sandbox sizing result (pool matrix)
+
+- **Status:** Accepted as a record; the verdict is **NO-GO**, so no pool size is chosen and nothing downstream starts.
+- **Date:** 2026-11-04
+- **Source:** `benchmarks/reports/20261104T040955Z-apple-m5-pool-matrix.md` (single local run, Apple M5, Docker Desktop,
+  2-CPU gateway limit, 4 configs x 3 repeats x 5 min idle / 6 min loaded, commit 6745d2e + dirty tree). Budgets were fixed
+  in LIVE_DEMO_ARCHITECTURE.md section 4d before measuring and are **not** changed here.
+
+## Result
+The report script's verdict: NO-GO, M = 12 fails. Failing checks (same at every M, including the M = 1 control):
+- **Filtered `stats`** for 5 routes: 254-266 KiB against 64 KiB. It does not shrink with M because the payload is per
+  route (about 52 KiB each for the 300 s window with series), so the budget was derived from a wrong per-route estimate.
+- **Filtered `upstreams`** for 2 upstreams: 36-40 KiB against 16 KiB (same cause).
+- **Event-loop stall per scrape interval:** 34-209 ms against 50 ms, also at M = 1, so it is not driven by pool size;
+  the gauge covers the whole interval and also catches load-generator and Docker Desktop effects.
+- **Filtered poll p95 under load** at M = 12: 40.7-44.3 ms against 40 ms (50 ms x 0.8).
+- Run hygiene: one idle phase collected too few scrapes (23 of about 91) and lacked unfiltered sizes; the docker-stats
+  and delivered-load checks failed in some repeats (the machine was not quiet).
+
+Passing with wide margin even at M = 48: scrape size (0.17 MiB raw, 10.7 KiB gzip), scrape time, heap growth, RSS,
+CPU (about 7 % loaded, 0.5 % idle). Memory and CPU are therefore not what limits the pool.
+
+## Decision
+No pool size is chosen. The sequence stops at this gate (roadmap section 7, item D) until the owner decides how to
+re-plan. Options for the owner: re-baseline the response-size budgets from a measured per-route size and re-run;
+reduce the filtered payload (for example a window or series parameter); measure event-loop stall differently. Any
+change to a budget is a new, dated decision made before the next run, never after seeing it.

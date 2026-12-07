@@ -1,0 +1,7 @@
+[
+  { "name": "orders-1", "listen": "0.0.0.0:8001", "upstream": "replica-1:4001" },
+  { "name": "orders-2", "listen": "0.0.0.0:8002", "upstream": "replica-2:4001" },
+  { "name": "orders-3", "listen": "0.0.0.0:8003", "upstream": "replica-3:4001" },
+  { "name": "payments", "listen": "0.0.0.0:8004", "upstream": "payments-mock:4002" },
+  { "name": "redis", "listen": "0.0.0.0:6380", "upstream": "redis:6379" }
+]

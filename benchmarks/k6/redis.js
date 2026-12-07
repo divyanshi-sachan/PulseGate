@@ -15,26 +15,32 @@ import {
   summaryTo,
 } from './lib.js';
 
-const MODE = __ENV.MODE === 'throughput' ? 'throughput' : 'shared';
+const MODE = ['throughput', 'leaseshared', 'leasetput'].includes(__ENV.MODE)
+  ? __ENV.MODE
+  : 'shared';
 const INSTANCES = __ENV.INSTANCES === '1' ? 1 : 2;
 const RATE = Number(__ENV.RATE || (PROFILE === 'full' ? '500' : '100'));
 const SHARED_DURATION = PROFILE === 'full' ? 30 : 10;
 
+const sharedScenario = (exec) => ({
+  executor: 'constant-arrival-rate',
+  rate: 40,
+  timeUnit: '1s',
+  duration: `${String(SHARED_DURATION)}s`,
+  preAllocatedVUs: 10,
+  maxVUs: 50,
+  exec,
+  tags: { phase: 'measure', subject: 'k6' },
+});
+
 const scenarios =
   MODE === 'shared'
-    ? {
-        shared: {
-          executor: 'constant-arrival-rate',
-          rate: 40,
-          timeUnit: '1s',
-          duration: `${String(SHARED_DURATION)}s`,
-          preAllocatedVUs: 10,
-          maxVUs: 50,
-          exec: 'shared',
-          tags: { phase: 'measure', subject: 'k6' },
-        },
-      }
-    : steadyScenarios('', 'throughput', RATE, { instances: String(INSTANCES) });
+    ? { shared: sharedScenario('shared') }
+    : MODE === 'leaseshared'
+      ? { leaseshared: sharedScenario('leaseshared') }
+      : steadyScenarios('', MODE === 'leasetput' ? 'leasetput' : 'throughput', RATE, {
+          instances: String(INSTANCES),
+        });
 
 export const options = buildOptions(scenarios, { checks: ['rate==1'] });
 
@@ -46,6 +52,18 @@ export function shared() {
   const res = http.get(`${target()}/bench/shared/item?${FIXED_BODY}`);
   record(res, { route: 'bench-shared', subject: 'k6' });
   check(res, { 'only 200 or 429': (r) => r.status === 200 || r.status === 429 });
+}
+
+export function leaseshared() {
+  const res = http.get(`${target()}/bench/leaseshared/item?${FIXED_BODY}`);
+  record(res, { route: 'bench-lease-shared', subject: 'k6' });
+  check(res, { 'only 200 or 429': (r) => r.status === 200 || r.status === 429 });
+}
+
+export function leasetput() {
+  const res = http.get(`${target()}/bench/leaseplain/item?${FIXED_BODY}`);
+  record(res, { route: 'bench-lease-plain' });
+  check(res, { 'status 200': (r) => r.status === 200 });
 }
 
 export function throughput() {

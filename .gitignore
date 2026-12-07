@@ -15,3 +15,6 @@ config/clients.yaml
 # Playwright output (traces and screenshots are CI artifacts on failure)
 playwright-report/
 test-results/
+# Generated sandbox config for the playground (contains plaintext demo keys; never commit)
+config/sandbox/
+.claude/worktrees/

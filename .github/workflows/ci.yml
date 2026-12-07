@@ -87,3 +87,25 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose -p pulsegate-e2e -f docker-compose.yml -f docker-compose.dashboard.yml -f docker-compose.e2e.yml down -v
+
+  failover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FAILOVER_KEEP_STACK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.4.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Replica failover (kill one of three replicas under 200 rps; correctness gates only; ADR-0051)
+        run: pnpm test:failover
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -p pulsegate-failover -f docker-compose.replicas.yml logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose -p pulsegate-failover -f docker-compose.replicas.yml down -v

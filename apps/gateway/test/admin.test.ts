@@ -412,7 +412,18 @@ describe('admin API numbers match socket traffic (plan §2.3, §5.1)', () => {
     expect(body.upstreams).toHaveLength(1);
     const [orders] = body.upstreams;
     expect(orders?.id).toBe('orders-service');
-    expect(orders?.baseUrl).toBe(upstream.url);
+    expect(orders?.targets).toEqual([
+      {
+        id: 't0',
+        url: upstream.url,
+        state: 'healthy',
+        inFlight: 0,
+        consecutiveFailures: expect.any(Number) as number,
+        ejections: 0,
+        ejectedRemainingMs: null,
+      },
+    ]);
+    expect(orders).toMatchObject({ loadBalancing: 'round-robin', activeHealthCheck: false });
     expect(orders?.breaker).toMatchObject({
       state: 'closed',
       consecutiveFailures: 3, // the flaky route's three failed attempts came last

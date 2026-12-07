@@ -1,6 +1,26 @@
 # Project State
 
-_Last updated: 2026-10-24 (Phase 5 complete: cache, metrics, dashboard)_
+_Last updated: 2026-10-31 (portfolio improvements 1–3 done, 4–5 in progress; see docs/plans/portfolio-improvements.md)_
+
+## Portfolio improvements (2026-10-31, `docs/plans/portfolio-improvements.md`)
+- **Done, uncommitted until the user commits:** item 1 steps (c) active health checks, (d) admin contract + dashboard targets,
+  (e) Docker failover test (ADR-0051); request-dedup steps 3 (stats/admin/dashboard `coalesced`) and 4 (Q13 re-run: 1 upstream
+  call per burst/refill, report `benchmarks/reports/20261031T052933Z-apple-m5-full`) (ADR-0050); item 2 Toxiproxy suite T1–T6
+  (ADR-0052, `pnpm test:faults`); item 3 Redis token leasing (ADR-0053; the K8 lease benchmark scenarios exist but were not run).
+- **Item 4 (tracing, ADR-0054):** built (hand-written W3C/OTLP tracer, no OTel SDK; deviation recorded), tests only, no collector run. **Item 5 (ADR-0055):** tooling only (workflow, aggregator, soak scenario); no Linux results. Full check 717 tests, 119 mutations, e2e green. Updated audit: `docs/audit/2026-10-31-cisco-audit-update.md`. Next: the user commits; then run K8 lease scenarios and the Linux workflow.
+
+## Product and UI plan (2026-11-02, proposal, awaiting approval)
+Revision 2 (2026-11-02) applied the review: lane/generation sandbox sets with a verified-clean predicate, read-only allowlisted
+dashboard endpoints, Available/Experimental/Planned labels, Phase 0 launch gate; open decisions R1-R8 in the roadmap.
+Five documents in `docs/product/` (PRODUCT_DISCOVERY, UI_UX_STRATEGY, LIVE_DEMO_ARCHITECTURE, DEVELOPER_INTEGRATIONS,
+UI_IMPLEMENTATION_ROADMAP). No code changed. Five decisions need the user's approval (site stack, demo architecture,
+bot protection and hosting, dashboard scope, integration order); ADRs are written once they are decided. The K8 lease run
+and coverage (94.7 % statements) were measured on 2026-10-31 (ADR-0053, audit update).
+
+## Milestone 0 (started 2026-11-03, in progress)
+Confirmed gate reading: G1-G9 first against an isolation core; BFF service and UI after. Items A, B (sandbox generator), C (admin filters) and F (prerender spike, worktree; custom script recommended) done; A = (Apache-2.0 LICENSE, CONTRIBUTING,
+CHANGELOG, SECURITY, ADR-0060/0063) done in the working tree. B (sandbox generator), C (admin filters, ADR-0058), E (request-record
+prototype, worktree) and F (prerender spike, worktree) are running; D (pool matrix) follows B+C. Nothing committed.
 
 ## Current phase
 **Phase 5 — Caching and observability: complete** (cache, `/metrics`, admin API and dashboard; ADR-0036–0043).

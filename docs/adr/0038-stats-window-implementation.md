@@ -39,9 +39,11 @@
 
   | Routes / upstreams | Formula | Measured (heapUsed + arrayBuffers) | After +1M requests |
   |---|---|---|---|
-  | 10 / 5 | 1.05 MiB | 1.18 MiB (112 %) | no growth |
-  | 50 / 20 | 4.47 MiB | 4.65 MiB (104 %) | no growth |
-  | 200 / 100 | 18.69 MiB | 19.12 MiB (102 %) | no growth |
+  | 10 / 5 | 1.06 MiB | 1.19 MiB (112 %) | no growth |
+  | 50 / 20 | 4.48 MiB | 4.67 MiB (104 %) | no growth |
+  | 200 / 100 | 18.72 MiB | 19.15 MiB (102 %) | no growth |
+
+  (Re-measured 2026-10-31 after the `cache.coalesced` counter added 120 B per route series, ADR-0050.)
 
   The ~130 KB above the formula is fixed object overhead. The first version measured all configurations in one process
   and **undercounted by ~20 %**, because ArrayBuffer memory from the previous window was released lazily after GC. Each

@@ -165,20 +165,65 @@ describe('Upstreams', () => {
     expect(screen.getByTestId('upstream-failure-rate-orders-service').textContent).toBe('67 %');
     expect(screen.getByText('2 / 2')).toBeDefined();
   });
+
+  it('lists every target with its state as text', async () => {
+    const { window } = e2eTraffic();
+    const base = upstreamsOf(window, { state: 'closed', consecutiveFailures: 0 });
+    const first = base.upstreams[0];
+    if (first === undefined) throw new Error('fixture has an upstream');
+    const target = first.targets[0];
+    if (target === undefined) throw new Error('fixture has a target');
+    const response = {
+      ...base,
+      upstreams: [
+        {
+          ...first,
+          loadBalancing: 'least-connections' as const,
+          activeHealthCheck: true,
+          targets: [
+            target,
+            {
+              ...target,
+              id: 't1',
+              url: 'http://orders-b:4001',
+              state: 'ejected' as const,
+              ejections: 2,
+              ejectedRemainingMs: 12_000,
+            },
+          ],
+        },
+      ],
+    };
+    render(
+      <Upstreams
+        api={fakeApi({ upstreams: () => Promise.resolve(response) })}
+        onUnauthorized={onUnauthorized}
+      />,
+    );
+    const row = await screen.findByTestId('target-orders-service-t1');
+    expect(row.dataset['state']).toBe('ejected');
+    expect(row.textContent).toContain('Ejected');
+    expect(row.textContent).toContain('http://orders-b:4001');
+    expect(screen.getByTestId('target-orders-service-t0').textContent).toContain('Healthy');
+    expect(screen.getByText(/2 targets, least-connections, active health checks/)).toBeDefined();
+  });
 });
 
 describe('Cache', () => {
   it('shows the hit ratio without bypasses, memory against its bounds and evictions', async () => {
     const t = e2eTraffic();
     t.window.recordCacheLookup('orders', 'bypass');
+    t.window.recordCacheLookup('orders', 'coalesced');
+    t.window.recordCacheLookup('orders', 'coalesced');
     render(
       <Cache
         api={fakeApi({ cache: () => Promise.resolve(cacheOf(t.window)) })}
         onUnauthorized={onUnauthorized}
       />,
     );
-    expect((await screen.findByTestId('cache-hit-ratio-orders')).textContent).toBe('80 %');
-    expect(screen.getByTestId('cache-bypass-rate-orders').textContent).toBe('17 %');
+    expect((await screen.findByTestId('cache-hit-ratio-orders')).textContent).toBe('57 %'); // 4 of 7 lookups: 4 hits, 1 miss, 2 coalesced
+    expect(screen.getByTestId('cache-coalesced-rate-orders').textContent).toBe('29 %');
+    expect(screen.getByTestId('cache-bypass-rate-orders').textContent).toBe('13 %');
     expect(screen.getByTestId('cache-store-rate-orders').textContent).toBe('100 %');
     expect(screen.getByTestId('cache-entries').textContent).toBe('1 of 10,000 (< 0.1 %)');
     expect(screen.getByTestId('cache-bytes').textContent).toBe('2.0 KiB of 64 MiB (< 0.1 %)');

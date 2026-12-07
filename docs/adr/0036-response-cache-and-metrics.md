@@ -73,6 +73,8 @@ in tests. Default process metrics (CPU, memory, event loop) are prefixed `pulseg
 | `pulsegate_upstream_target_requests_total` | counter | `upstream`, `target` (`t0, t1, …`, from config), `outcome` (`success \| failure \| aborted`; ADR-0051) |
 | `pulsegate_upstream_target_ejections_total` | counter | `upstream`, `target` (ADR-0051) |
 | `pulsegate_upstream_target_state` | gauge | `upstream`, `target`, `state` (`healthy \| ejected \| probing`; ADR-0051) |
+| `pulsegate_upstream_target_checks_total` | counter | `upstream`, `target`, `result` (`healthy \| unhealthy`; ADR-0051 active health checks) |
+| `pulsegate_rate_limit_lease_events_total` | counter | `event` (`served_local \| denied_local \| fetched \| fetched_empty \| returned \| dropped`; ADR-0053, only when a route opts into token leasing) |
 | `pulsegate_cache_coalesce_fallbacks_total` | counter | `route`, `reason` (`not_storable \| too_large \| handoff \| waiter_limit \| key_limit \| deadline`; ADR-0050) |
 | `pulsegate_cache_stores_total` | counter | `route`, `result` (`stored \| not_storable \| too_large`) |
 | `pulsegate_cache_evictions_total` | counter | `reason` (`capacity \| expired`) |

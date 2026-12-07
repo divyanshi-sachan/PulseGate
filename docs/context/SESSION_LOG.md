@@ -456,3 +456,62 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 - **Found by mutations:** two retry-exclusion mutations survived the first tests (round-robin rotates away anyway); added
   least-connections tests where a busy target and a failed one make the exclusion necessary.
 - **Next:** step (c), active health checks.
+
+## 2026-10-31 · Items 1c–1e, dedup 3–4, items 2–3 (one long session; the user asked to finish everything before reporting)
+- **Item 1:** `HealthChecker` + `TargetSet.reportCheck`, registry probes, `pulsegate_upstream_target_checks_total`; admin
+  `upstreams[].targets[]` + dashboard table (time left instead of `ejectedUntil`); `pnpm test:failover` (0 client errors in
+  one local run, 4 gates held) and CI job `failover`. Mutations 93 → 100.
+- **Dedup:** `cache.coalesced` in stats/contract/dashboard (route series 66,300 B; bench:stats re-measured); Q13 re-run: 1
+  upstream call per burst and per refill, bench-report gates now depend on `requestDeduplication` (default true).
+- **Item 2:** `pnpm test:faults` (Toxiproxy pinned by digest, T1–T6 pass; negative control confirmed the gates can fail);
+  workflow `Faults` (dispatch only).
+- **Item 3:** `LeasingLimiter`, `LEASE_SCRIPT`, `rateLimit.lease`, metric, gateway wiring, fault scenario T6; 11 mutations.
+  **Not run:** the K8 lease benchmark (tooling and report section exist).
+- **Next:** full check/mutation/build/e2e once items 4–5 land; the user commits.
+
+## 2026-10-31 (later) · Items 4–5 via parallel agents, final checks, audit update
+- **Item 4 (ADR-0054):** tracing built by an agent without the OTel SDK (zero new dependencies; deviation from D3 recorded), 25 unit + 10 socket tests, 6 mutations. **Item 5 (ADR-0055):** Linux bench tooling only.
+- **Checks:** `REQUIRE_REDIS_TESTS=1 pnpm check` 717 passing; build, bundle budget, Docker e2e green; mutation suite 119 (two stale patterns repaired: Lua PEXPIRE duplicate, chart denominator).
+- **Docs:** CLAUDE.md commands, STATE, audit update `docs/audit/2026-10-31-cisco-audit-update.md`.
+- **Not run:** K8 lease benchmark, tracing overhead, Linux runs, CI jobs `failover`/`Faults` on GitHub. Nothing committed.
+
+## 2026-11-02 · Product discovery and UI plan (documents only)
+- Wrote `docs/product/*` (5 files) from the current code: read-only admin API, static config, no accounts/release yet.
+  Recommends a Vite+React site on shared design tokens, a leased-slot sandbox for the playground, and OpenAPI → CLI → read-only MCP.
+- No ADR yet: every choice is a proposal awaiting the user's five decisions. No source changed; nothing committed.
+- Earlier the same day: K8 lease benchmark (20x fewer Redis script calls, one local run) and coverage were added to ADR-0053 and the audit update.
+
+## 2026-11-02 (later) · Product plan revision 2
+- Revised the five `docs/product/` files per the review: isolation redesign (disjoint lane/generation id sets, clean predicate incl. breaker scrub, baselines for cumulative counters, admin read filters), request-record proposal (R2) for the "What just happened?" panel, allowlisted read-only endpoints, SEO/HTML acceptance checks, Linux evidence reconciliation, 350 ms wording, Phase 0 license/CONTRIBUTING/CHANGELOG. No code; no ADR until R1-R8 are answered.
+
+## 2026-11-02 (later) · Product plan revision 3
+- Added: Prometheus label scoping table from the real metric definitions (unscopable families listed), the full breaker cleanup state machine (open/half-open aware, lazy open->half-open noted, no blind scrubs, every manifest breaker/target verified, inconclusive = retired), four-category data table (request records, session counters, logs, analytics; truncated-IP proposal withdrawn), pool exhaustion/recovery rules, nine isolation gates G1-G9, ADR list 0056-0063, first milestone. Decisions R1-R7 recorded. No code.
+
+## 2026-11-03 · Product plan revision 4 (planning only)
+- Added: pool-size measurement matrix (M in 1/12/24/48) with budgets and go/no-go (4d); per-target recovery proof; exact cooling-clock event; request-record feasibility from the real `RequestOutcome` lifecycle plus prototype gates (8a); pool operations (drain, restart, unavailable, restoration, tests O1-O4); ADR proposals 0056-0064; Milestone 0 checklist A-H. No code, no ADRs written.
+
+## 2026-11-03 (later) · Milestone 0 started
+- Gate reading confirmed by the user. Item A done (ADR-0060, ADR-0063). Agents running for B, C, E, F; D pending. ADRs 0056-0059, 0061, 0062, 0064 not yet written (written when their step lands).
+
+## 2026-11-03 (later still) · M0 item B done
+- Item B (`scripts/gen-sandbox-config.ts`, 32 tests, 2 mutations, `pnpm gen:sandbox`) built by an agent; item C partly in the tree, agents C, E (worktree) and F (worktree) still running; D next. No decision made, so no ADR; STATE unchanged since the last entry.
+
+## 2026-11-03 (M0 item C) · admin read filters done
+- Item C: `stats?routes=` / `upstreams?ids=` (ADR-0058, 16 tests, 5 mutations). Measured on a synthetic 240-route/96-upstream config, one run: filtered stats 17.5 KiB vs 691 KB unfiltered, filtered upstreams 4.0 KiB vs 173 KB. Duplicates rejected; `total` stays gateway-wide. Agents D (tooling only; matrix run waits for E to finish), E and F still running. No new decision beyond ADR-0058.
+
+## 2026-11-03 (M0 item F) · prerender spike done
+- Item F (worktree `agent-abf2511715ad3f113`, branch `worktree-agent-abf2511715ad3f113`, uncommitted): both `vite-react-ssg@0.9.1` and a custom Vite+`renderToString` script meet every acceptance criterion (h1/meta/canonical/OG/benchmark table with JS off, hydration without warnings under strict CSP, HTML check fails on 12 mutated cases). Custom script recommended for ADR-0062 (no inline scripts, no new dependency, faster); `vite-react-ssg` stays the fallback. ADR-0062 not yet written. Agents D (tooling) and E still running.
+
+## 2026-11-03 (M0 item D tooling) · matrix tooling built; generator fixed
+- Item D tooling built and smoke-validated (not a result): `pnpm pool-matrix` (about 2 h 20 min), report script evaluates the budgets automatically (37 tests).
+- **Finding fixed:** the mock's `_failTimes` is counted per replica, so retry-then-success was non-deterministic on the 3-replica upstream. The generator now routes the `retry` route to the single-target `flaky` upstream and raises that breaker's `failureThreshold` to 5 (a 3-failure exhaustion run must not open it); plan scenario 4 updated; 32 generator tests and 2 mutations green.
+- **Watch item:** the smoke run saw filtered `stats` for 5 routes at about 61 KiB under load against the 64 KiB budget (51.2 KiB with margin), so the stats budget may fail at every M; the matrix decides and budgets are not to be changed after measuring.
+- The real matrix waits for agent E (overhead benchmarks) to finish so the two do not disturb each other.
+
+## 2026-11-04 · M0 item E result: NO-GO under the fixed criteria
+- Prototype (worktree `agent-ad2eb43ad9e068e1a`, branch `worktree-agent-ad2eb43ad9e068e1a`, uncommitted; based on commit 6745d2e, so merging needs the `app.ts` hunks re-applied on top of later work): ring 749 KiB at 1,000 records, 767 B retained per record, p50 +0.017 ms, CPU -0.3 points, off-mode +2.3 us per request, 3 existing files changed: all pass. **p99 +0.582 ms vs the 0.20 ms criterion: fail.** The three off runs alone span p99 2.48-3.31 ms, wider than the delta, so 3 repeats cannot separate it from noise. Criteria were not tuned. Report: `benchmarks/reports/request-record-prototype-report.md`.
+- Per the checklist, NO-GO = discard the prototype and use the headers-and-counters fallback panel; whether to register a re-run with more repeats is the user's decision (a changed protocol). Matrix run (item D) started after E finished.
+
+
+## 2026-11-04 · M0 item D result: pool matrix NO-GO
+- Report `benchmarks/reports/20261104T040955Z-apple-m5-pool-matrix.md` (single local run). Verdict NO-GO: M = 12 fails. Filtered stats (~260 KiB vs 64 KiB) and upstreams (~38 KiB vs 16 KiB) exceed budget at every M including M = 1 (per-route payload, estimate was wrong); event-loop stall fails at M = 1 too (not pool-driven); some repeats had hygiene failures. Scrape size, heap, RSS and CPU pass with wide margin at M = 48. Budgets not changed. ADR-0064 records this. Work stops at this gate; the owner decides the re-plan. M0 status: A, B, C, F GO; D NO-GO; E NO-GO; G confirmed; H pending.

@@ -104,5 +104,72 @@ describe.skipIf(redis === undefined)(
       await c.script('FLUSH');
       expect((await limiter.consume(freshKey(), policy)).allowed).toBe(true);
     });
+
+    describe('lease script (ADR-0053)', () => {
+      const policy = { capacity: 10, refillRatePerSecond: 0.001 };
+
+      it('deducts the granted tokens from the SHARED bucket before they are used', async () => {
+        const key = freshKey();
+        const limiter = new RedisTokenBucketLimiter(client());
+        const grant = await limiter.lease(key, policy, 4, 0);
+        expect(grant.granted).toBe(4);
+        expect(grant.tokens).toBeCloseTo(6, 2);
+        // An exact decision on the same bucket sees the deduction (6 left, 1 consumed).
+        expect((await limiter.consume(key, policy)).remaining).toBe(5);
+      });
+
+      it('grants only whole tokens that exist: min(want, floor(tokens))', async () => {
+        const key = freshKey();
+        const limiter = new RedisTokenBucketLimiter(client());
+        expect((await limiter.lease(key, policy, 100, 0)).granted).toBe(10);
+        const empty = await limiter.lease(key, policy, 5, 0);
+        expect(empty.granted).toBe(0);
+        expect(empty.tokens).toBeLessThan(1);
+      });
+
+      it('takes returned tokens back into the bucket, capped at the capacity', async () => {
+        const key = freshKey();
+        const limiter = new RedisTokenBucketLimiter(client());
+        await limiter.lease(key, policy, 10, 0); // drained
+        const back = await limiter.lease(key, policy, 0, 4);
+        expect(back.granted).toBe(0);
+        expect(back.tokens).toBeCloseTo(4, 2);
+        const capped = await limiter.lease(key, policy, 0, 100);
+        expect(capped.tokens).toBeCloseTo(10, 2); // never above the capacity
+      });
+
+      it('refills from the server clock like the exact script', async () => {
+        const key = freshKey();
+        const limiter = new RedisTokenBucketLimiter(client());
+        const fast = { capacity: 5, refillRatePerSecond: 50 };
+        await limiter.lease(key, fast, 5, 0);
+        await sleep(80); // 50/s × 0.08 s ≈ 4 tokens
+        const grant = await limiter.lease(key, fast, 5, 0);
+        expect(grant.granted).toBeGreaterThanOrEqual(3);
+        expect(grant.granted).toBeLessThanOrEqual(5);
+      });
+
+      it('reloads the script after SCRIPT FLUSH (NOSCRIPT fallback)', async () => {
+        const c = client();
+        const limiter = new RedisTokenBucketLimiter(c);
+        await limiter.lease(freshKey(), policy, 1, 0);
+        await c.script('FLUSH');
+        expect((await limiter.lease(freshKey(), policy, 1, 0)).granted).toBe(1);
+      });
+
+      it('concurrent leases from many connections never exceed the capacity in total', async () => {
+        const key = freshKey();
+        const limiters = Array.from({ length: 5 }, () => new RedisTokenBucketLimiter(client()));
+        const grants = await Promise.all(
+          Array.from({ length: 200 }, (_, i) => {
+            const limiter = limiters[i % 5];
+            if (limiter === undefined) throw new Error('unreachable');
+            return limiter.lease(key, policy, 3, 0);
+          }),
+        );
+        const total = grants.reduce((sum, g) => sum + g.granted, 0);
+        expect(total).toBe(10);
+      });
+    });
   },
 );

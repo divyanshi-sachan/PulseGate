@@ -53,7 +53,7 @@
   - The reservoir is raised to **512 samples per bucket** (Float32), so a busy 10 s bucket can reach a confident p99.
 - **Memory:**
   - Fixed, preallocated typed arrays, allocated only when the admin listener is enabled.
-  - Bound: (R + 2) × 64.6 KiB + U × 60.9 KiB, e.g. 4.47 MiB for 50 routes and 20 upstreams.
+  - Bound: (R + 2) × 64.7 KiB + U × 60.9 KiB, e.g. 4.48 MiB for 50 routes and 20 upstreams.
   - Verified by `scripts/bench-stats-window.ts` (within formula + 15 %, no growth over 1M requests).
 - **Rates:** every numerator and denominator is defined in the plan (§2.3); `null` when the denominator is 0.
   - The cache hit ratio excludes bypasses.

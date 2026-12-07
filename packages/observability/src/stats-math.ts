@@ -195,7 +195,8 @@ export function ratio(numerator: number, denominator: number): number | null {
 /** Every request-level rate, from summed counters (plan §2.3 table). */
 export function routeRates(c: RouteCounters, durationMs: number): RouteRates {
   const limiterDecisions = c.rl.allowed + c.rl.rejected;
-  const lookups = c.cache.hit + c.cache.miss;
+  // A coalesced request is a lookup that waited for another request's fill (ADR-0050); it is neither a hit nor a miss.
+  const lookups = c.cache.hit + c.cache.miss + c.cache.coalesced;
   const decidedAttempts = c.attempts.success + c.attempts.failure;
   const allAttempts = decidedAttempts + c.attempts.aborted;
   return {
@@ -208,6 +209,7 @@ export function routeRates(c: RouteCounters, durationMs: number): RouteRates {
     rateLimiterUnavailableRate: ratio(c.rlUnavailable, limiterDecisions + c.rlUnavailable),
     // Bypasses never enter the hit ratio's denominator.
     cacheHitRatio: ratio(c.cache.hit, lookups),
+    cacheCoalescedRate: ratio(c.cache.coalesced, lookups),
     cacheBypassRate: ratio(c.cache.bypass, lookups + c.cache.bypass),
     cacheStoreRate: ratio(c.store.stored, c.cache.miss),
     // Per attempt; aborted attempts are neutral (ADR-0024).

@@ -1,0 +1,110 @@
+# Fault-injection stack (ADR-0052): gateways, replicas and Redis, all reached through Toxiproxy.
+#   pnpm test:faults   (scripts/faults.sh starts it, runs tests/faults, tears it down on every exit path)
+# gateway-closed (:8080, redisFailurePolicy closed) and gateway-open (:8081, open) share one Redis behind the proxy.
+# Everything is published on 127.0.0.1 only; the tokens and passwords below are local-only values.
+name: pulsegate-faults
+
+x-mock: &mock
+  build:
+    context: .
+    target: mock-upstreams
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:4001/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+    interval: 2s
+    timeout: 2s
+    retries: 15
+
+x-gateway: &gateway
+  build:
+    context: .
+    target: gateway
+  environment: &gateway-env
+    PULSEGATE_CONFIG: /config/routes.yaml
+    ADMIN_TOKEN: pulsegate-faults-admin-token-not-a-secret
+    REDIS_URL: redis://:pulsegate-faults-only@toxiproxy:6380
+    LOG_LEVEL: warn
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:9091/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+    interval: 3s
+    timeout: 3s
+    retries: 10
+  stop_grace_period: 5s
+
+services:
+  toxiproxy:
+    # Pinned by digest (ghcr.io/shopify/toxiproxy:2.12.0).
+    image: ghcr.io/shopify/toxiproxy@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e
+    command: ['-host=0.0.0.0', '-config=/config/toxiproxy.json']
+    volumes:
+      - ./config/toxiproxy.faults.json:/config/toxiproxy.json:ro
+    ports:
+      - '127.0.0.1:8474:8474'
+    depends_on:
+      replica-1: { condition: service_healthy }
+      replica-2: { condition: service_healthy }
+      replica-3: { condition: service_healthy }
+      payments-mock: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  redis:
+    image: redis:7.4.11-alpine
+    command:
+      ['redis-server', '--requirepass', 'pulsegate-faults-only', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'redis-cli -a pulsegate-faults-only --no-auth-warning ping | grep -q PONG']
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  replica-1:
+    <<: *mock
+    environment: { SERVICE_NAME: replica-1, PORT: '4001' }
+  replica-2:
+    <<: *mock
+    environment: { SERVICE_NAME: replica-2, PORT: '4001' }
+  replica-3:
+    <<: *mock
+    environment: { SERVICE_NAME: replica-3, PORT: '4001' }
+  payments-mock:
+    <<: *mock
+    environment: { SERVICE_NAME: payments, PORT: '4002' }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4002/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  gateway-closed:
+    <<: *gateway
+    volumes:
+      - ./config/routes.faults.closed.yaml:/config/routes.yaml:ro
+    ports:
+      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:9090:9090'
+      - '127.0.0.1:9091:9091'
+    depends_on:
+      toxiproxy: { condition: service_started }
+
+  gateway-open:
+    <<: *gateway
+    volumes:
+      - ./config/routes.faults.open.yaml:/config/routes.yaml:ro
+    ports:
+      - '127.0.0.1:8081:8080'
+      - '127.0.0.1:9190:9090'
+      - '127.0.0.1:9191:9091'
+    depends_on:
+      toxiproxy: { condition: service_started }

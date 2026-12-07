@@ -13,6 +13,8 @@ import { GatewayError } from '@pulsegate/shared';
 import { createReadStream } from 'node:fs';
 import fastify, { type FastifyReply, type FastifyServerOptions } from 'fastify';
 import type { AdminTokenVerifier } from './admin-token.ts';
+import type { UpstreamRegistry } from '../proxy/upstream-registry.ts';
+import { parseIdFilter } from './id-filter.ts';
 import { UI_PREFIX, UI_SECURITY_HEADERS, type StaticUi } from './static-ui.ts';
 
 declare module 'fastify' {
@@ -34,6 +36,7 @@ export interface AdminServerDeps {
   config: GatewayConfig;
   stats: StatsWindow;
   breakers: CircuitBreakerRegistry;
+  upstreams: UpstreamRegistry;
   cacheStats: () => MemoryCacheStats;
   rateLimitBackend: () => RateLimitBackend;
   verifier: AdminTokenVerifier;
@@ -65,7 +68,7 @@ function sendError(reply: FastifyReply, error: GatewayError, requestId: string):
  * matched, never by inspecting the URL; `routes` lists what was registered for the bypass test.
  */
 export function buildAdminServer(deps: AdminServerDeps) {
-  const { config, stats, breakers, verifier } = deps;
+  const { config, stats, breakers, upstreams, verifier } = deps;
   const app = fastify(deps.fastifyOptions);
   const routes: AdminRoute[] = [];
   const authFailures = new WeakSet<object>();
@@ -125,6 +128,8 @@ export function buildAdminServer(deps: AdminServerDeps) {
     sendError(reply, new GatewayError('ROUTE_NOT_FOUND'), request.id),
   );
   app.setErrorHandler((error, request, reply) => {
+    // Typed client errors (a bad filter, ADR-0058) keep their status and normalized body; anything else is a 500.
+    if (error instanceof GatewayError) return sendError(reply, error, request.id);
     request.log.warn({ err: error }, 'admin request failed');
     return sendError(reply, new GatewayError('INTERNAL_ERROR', { cause: error }), request.id);
   });
@@ -157,42 +162,64 @@ export function buildAdminServer(deps: AdminServerDeps) {
     return result;
   };
 
-  app.get('/admin/api/stats', (): StatsResponse => ({
-    ...stats.envelope(),
-    total: stats.totalSeries(),
-    routes: config.routes.map((route) => ({ id: route.id, series: series(route.id) })),
-  }));
+  // `?routes=a,b` narrows `routes[]` (ADR-0058). `total` stays the gateway-wide series: it is NOT the sum of the
+  // filtered routes, so a consumer that needs per-route isolation must ignore it.
+  app.get('/admin/api/stats', (request): StatsResponse => {
+    const only = parseIdFilter(
+      request.raw.url ?? '',
+      'routes',
+      config.routes.map((route) => route.id),
+      'route',
+    );
+    return {
+      ...stats.envelope(),
+      total: stats.totalSeries(),
+      routes: config.routes
+        .filter((route) => only === undefined || only.has(route.id))
+        .map((route) => ({ id: route.id, series: series(route.id) })),
+    };
+  });
 
-  app.get('/admin/api/upstreams', (): UpstreamsResponse => {
+  // `?ids=a,b` narrows `upstreams[]` (ADR-0058).
+  app.get('/admin/api/upstreams', (request): UpstreamsResponse => {
+    const only = parseIdFilter(
+      request.raw.url ?? '',
+      'ids',
+      config.upstreams.map((upstream) => upstream.id),
+      'upstream',
+    );
     const snapshots = breakers.snapshot();
     return {
       ...stats.envelope(),
-      upstreams: config.upstreams.map((upstream) => {
-        const upstreamSeries = stats.upstreamSeries(upstream.id);
-        const snapshot = snapshots[upstream.id];
-        if (upstreamSeries === undefined || snapshot === undefined) {
-          throw new Error(`no stats or breaker for upstream ${upstream.id}`);
-        }
-        return {
-          id: upstream.id,
-          // Validated config: http(s), no credentials, query or fragment (ADR-0013, ADR-0019).
-          // The first target until the contract lists all of them (ADR-0051 step d).
-          baseUrl: upstream.targets[0]?.baseUrl ?? '',
-          breaker: {
-            state: snapshot.state,
-            consecutiveFailures: snapshot.consecutiveFailures,
-            halfOpenInFlight: snapshot.halfOpenInFlight,
-            settings: {
-              failureThreshold: upstream.circuitBreaker.failureThreshold,
-              openDurationMs: upstream.circuitBreaker.openDurationMs,
-              halfOpenMaxRequests: upstream.circuitBreaker.halfOpenMaxRequests,
-              halfOpenSuccessThreshold: upstream.circuitBreaker.halfOpenSuccessThreshold,
-              failureStatuses: [...upstream.circuitBreaker.failureStatuses],
+      upstreams: config.upstreams
+        .filter((upstream) => only === undefined || only.has(upstream.id))
+        .map((upstream) => {
+          const upstreamSeries = stats.upstreamSeries(upstream.id);
+          const snapshot = snapshots[upstream.id];
+          if (upstreamSeries === undefined || snapshot === undefined) {
+            throw new Error(`no stats or breaker for upstream ${upstream.id}`);
+          }
+          return {
+            id: upstream.id,
+            loadBalancing: upstream.loadBalancing,
+            activeHealthCheck: upstream.healthCheck !== undefined,
+            // Validated config: http(s), no credentials, query or fragment (ADR-0013, ADR-0019, ADR-0051).
+            targets: upstreams.targetStates(upstream.id),
+            breaker: {
+              state: snapshot.state,
+              consecutiveFailures: snapshot.consecutiveFailures,
+              halfOpenInFlight: snapshot.halfOpenInFlight,
+              settings: {
+                failureThreshold: upstream.circuitBreaker.failureThreshold,
+                openDurationMs: upstream.circuitBreaker.openDurationMs,
+                halfOpenMaxRequests: upstream.circuitBreaker.halfOpenMaxRequests,
+                halfOpenSuccessThreshold: upstream.circuitBreaker.halfOpenSuccessThreshold,
+                failureStatuses: [...upstream.circuitBreaker.failureStatuses],
+              },
             },
-          },
-          series: upstreamSeries,
-        };
-      }),
+            series: upstreamSeries,
+          };
+        }),
     };
   });
 

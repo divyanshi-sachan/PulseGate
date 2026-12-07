@@ -71,7 +71,7 @@ measuring**, you commit and push at each commit point.
   re-admission; `maxEjectedPercent` ignored; health check runs a request-derived path.
 
 **Commit points:** (a) config schema, `TargetSet`/selector with unit tests, ADR **(done, ADR-0051)**; (b) proxy integration, metrics, socket
-tests **(done)**; (c) active health checks; (d) admin contract and dashboard; (e) Docker failover test and report.
+tests **(done)**; (c) active health checks **(done)**; (d) admin contract and dashboard; (e) Docker failover test and report **(done; item 1 complete)**.
 
 ## 3. Item 2: Toxiproxy fault-recovery suite (ADR-0052)
 - **Stack:** `docker-compose.faults.yml` adds a pinned Toxiproxy image with proxies gateway → upstream replicas and
@@ -96,7 +96,8 @@ tests **(done)**; (c) active health checks; (d) admin contract and dashboard; (e
   clock; no assertions on wall-clock duration except generous correctness bounds (e.g. "recovers within 10 × the
   configured open duration").
 - **Commit points:** (a) Compose stack, driver, T1–T3 (needs item 1); (b) T4–T5; (c) report generator section and CI
-  `workflow_dispatch` job; (T6 lands with item 3).
+  `workflow_dispatch` job; (T6 lands with item 3). **Done as one change (ADR-0052):** the report generator section was not
+  needed, since the driver writes its own raw file and the ADR records the measured table.
 
 ## 4. Item 3: Redis token leasing (ADR-0053)
 **Design:** per route, opt-in `rateLimit.lease: { size, ttlMs }` (for example size 20, ttl 200 ms).

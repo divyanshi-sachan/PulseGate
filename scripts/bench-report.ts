@@ -269,6 +269,9 @@ interface Snapshots {
   ordersAfter: MockStats;
   adminBefore: unknown;
   adminAfter: unknown;
+  /** `INFO commandstats` of Redis before/after (K8 scenarios only; empty otherwise). */
+  redisBefore?: string;
+  redisAfter?: string;
 }
 
 export interface ScenarioData {
@@ -294,6 +297,19 @@ function gatewayDelta(s: ScenarioData, name: string, match: Record<string, strin
     metricDelta(s.snap.metricsBefore, s.snap.metricsAfter, name, match) +
     metricDelta(s.snap.metrics2Before, s.snap.metrics2After, name, match)
   );
+}
+
+/** EVAL/EVALSHA calls Redis executed during the scenario, or undefined when no commandstats were recorded. */
+export function redisScriptCalls(s: ScenarioData): number | undefined {
+  const calls = (text: string): number | undefined => {
+    if (text === '') return undefined;
+    const read = (name: string) =>
+      Number(new RegExp(`cmdstat_${name}:calls=(\\d+)`).exec(text)?.[1] ?? 0);
+    return read('evalsha') + read('eval');
+  };
+  const before = calls(s.snap.redisBefore ?? '');
+  const after = calls(s.snap.redisAfter ?? '');
+  return before === undefined || after === undefined ? undefined : after - before;
 }
 
 function mockPathDelta(s: ScenarioData, path: string): number {
@@ -366,6 +382,8 @@ function k6Exit(s: ScenarioData): Gate {
 
 export const K5_POLICY = { capacity: 10, ratePerSecond: 2 };
 export const K8_POLICY = { capacity: 20, ratePerSecond: 4 };
+/** The lease settings of `bench-lease-shared` in config/routes.bench-redis.yaml. */
+export const LEASE_SHARED = { size: 2, instances: 2 };
 export const K3_SHARES: Record<string, number> = {
   'bench-cached': 0.6,
   'bench-auth': 0.2,
@@ -376,6 +394,8 @@ export const K3_SHARES: Record<string, number> = {
 function subjectGates(
   s: ScenarioData,
   policy: { capacity: number; ratePerSecond: number },
+  /** Tokens the instances may legitimately hold back from the interval's lower end (token leasing, ADR-0053). */
+  lowSlack = 0,
 ): { gates: Gate[]; rows: string[][] } {
   const gates: Gate[] = [];
   const rows: string[][] = [];
@@ -384,7 +404,9 @@ function subjectGates(
   )) {
     const accepted = list.filter((r) => r.status === 200).length;
     const rejected = list.filter((r) => r.status === 429).length;
-    const { low, high, spanMs } = acceptedInterval(list, policy.capacity, policy.ratePerSecond);
+    const exact = acceptedInterval(list, policy.capacity, policy.ratePerSecond);
+    const low = Math.max(0, exact.low - lowSlack);
+    const { high, spanMs } = exact;
     const pass = accepted >= low && accepted <= high;
     gates.push(
       gate(
@@ -423,6 +445,8 @@ export interface ScenarioResult {
   eventLoopStallMs: { gateway: number; 'gateway-2'?: number };
   /** Fail-closed 503s (RATE_LIMITER_UNAVAILABLE) during the scenario, all instances. */
   limiterUnavailable: number;
+  /** Redis EVAL/EVALSHA calls during the scenario (K8 only; undefined without commandstats). */
+  redisScriptCalls?: number;
   /** Q13 herd/control measurements, for the decision rule. */
   q13?: { medianPerRefill: number; refills: number; originPeakInFlight: number };
   gates: Gate[];
@@ -445,6 +469,8 @@ const TITLES: Record<string, string> = {
 
 function titleOf(name: string, kind: string): string {
   if (name === 'k8-shared') return 'K8 Redis limiter: one subject shared by 2 instances';
+  if (name === 'k8-lease-shared') return 'K8 token leasing: one subject shared by 2 instances';
+  if (name === 'k8-lease-tput-2') return 'K8 token leasing: throughput, 2 instances';
   if (name.startsWith('k8-tput-1')) return 'K8 Redis limiter: throughput, 1 instance';
   if (name.startsWith('k8-tput-2')) return 'K8 Redis limiter: throughput, 2 instances';
   return TITLES[kind] ?? name;
@@ -486,7 +512,21 @@ function stampedePath(s: ScenarioData): string | undefined {
   );
 }
 
-export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResult {
+export interface EvaluateOptions {
+  /**
+   * Whether the gateway under test deduplicates concurrent cache misses (ADR-0050). True unless the run's metadata says
+   * `requestDeduplication: false`; it changes the expected Q13 outcome from "every simultaneous miss goes upstream" to
+   * "one upstream call per refill".
+   */
+  requestDeduplication?: boolean;
+}
+
+export function evaluate(
+  s: ScenarioData,
+  measureSeconds: number,
+  options: EvaluateOptions = {},
+): ScenarioResult {
+  const dedup = options.requestDeduplication !== false;
   const kind = kindOf(s.name);
   const gates: Gate[] = [k6Exit(s)];
   let q13: ScenarioResult['q13'];
@@ -697,7 +737,65 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
       break;
     }
     case 'k8': {
-      if (s.name === 'k8-shared') {
+      if (s.name === 'k8-lease-shared') {
+        // Leasing never admits more than the exact bucket (the upper end is unchanged); it may hold back at most
+        // instances × (size + 1) tokens (ADR-0053), so only the lower end gets that slack.
+        gates.push(onlyStatuses(s, ['200', '429']));
+        const { gates: subjectChecks, rows } = subjectGates(
+          s,
+          K8_POLICY,
+          LEASE_SHARED.instances * (LEASE_SHARED.size + 1),
+        );
+        gates.push(...subjectChecks);
+        gates.push(
+          equal(
+            'allowed = decisions on both instances',
+            countResponses(s.raw, { status: '200' }),
+            gatewayDelta(s, 'pulsegate_rate_limit_decisions_total', {
+              route: 'bench-lease-shared',
+              decision: 'allowed',
+            }),
+            'k6 200',
+            '/metrics (2 instances)',
+          ),
+        );
+        details.push(
+          table(
+            [
+              'subject',
+              'requests',
+              'accepted',
+              'rejected',
+              'span s',
+              'derived interval (leased)',
+              'gate',
+            ],
+            rows,
+          ),
+        );
+        const calls = redisScriptCalls(s);
+        if (calls !== undefined) {
+          details.push(
+            `Redis script calls: ${String(calls)} for ${String(s.raw.responses.length)} requests`,
+          );
+        }
+      } else if (s.name === 'k8-lease-tput-2') {
+        gates.push(onlyStatuses(s, ['200']));
+        gates.push(...reconcileRequests(s, ['bench-lease-plain']));
+        details.push(
+          `RATE_LIMITER_UNAVAILABLE (fail-closed 503) across both instances: ${String(
+            gatewayDelta(s, 'pulsegate_rate_limiter_unavailable_total', {
+              route: 'bench-lease-plain',
+            }),
+          )}`,
+        );
+        const calls = redisScriptCalls(s);
+        if (calls !== undefined) {
+          details.push(
+            `Redis script calls: ${String(calls)} for ${String(s.raw.responses.length)} requests`,
+          );
+        }
+      } else if (s.name === 'k8-shared') {
         gates.push(onlyStatuses(s, ['200', '429']));
         const { gates: subjectChecks, rows } = subjectGates(s, K8_POLICY);
         gates.push(...subjectChecks);
@@ -769,15 +867,36 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
         const n = Number(/-n(\d+)-/.exec(s.name)?.[1] ?? Number.NaN);
         const starts = s.raw.durations.map((d) => d.timeMs - d.durationMs);
         const spread = Math.max(...starts) - Math.min(...starts);
-        gates.push(
-          equal(
-            'upstream calls = N (no coalescing: every simultaneous request misses)',
-            upstream,
-            n,
-            'mock',
-            'N',
-          ),
-        );
+        if (dedup) {
+          gates.push(
+            equal(
+              'upstream calls = 1 (request deduplication: every simultaneous request shares one fill)',
+              upstream,
+              1,
+              'mock',
+              'expected',
+            ),
+          );
+          gates.push(
+            equal(
+              'k6 COALESCED = N − 1',
+              countResponses(s.raw, { cache: 'COALESCED' }),
+              n - 1,
+              'k6',
+              'N − 1',
+            ),
+          );
+        } else {
+          gates.push(
+            equal(
+              'upstream calls = N (no coalescing: every simultaneous request misses)',
+              upstream,
+              n,
+              'mock',
+              'N',
+            ),
+          );
+        }
         gates.push(
           gate(
             'all N requests started within the 300 ms upstream delay (valid burst)',
@@ -791,6 +910,35 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
       } else {
         const clusters = refillClusters(s.raw);
         const sorted = [...clusters].sort((a, b) => a - b);
+        if (dedup) {
+          const coalesced = gatewayDelta(s, 'pulsegate_cache_requests_total', {
+            route: 'bench-stampede',
+            result: 'coalesced',
+          });
+          const handoffs = gatewayDelta(s, 'pulsegate_cache_coalesce_fallbacks_total', {
+            route: 'bench-stampede',
+            reason: 'handoff',
+          });
+          gates.push(
+            equal(
+              'k6 COALESCED = /metrics coalesced delta',
+              countResponses(s.raw, { cache: 'COALESCED' }),
+              coalesced,
+              'k6',
+              '/metrics',
+            ),
+          );
+          gates.push(
+            gate(
+              'upstream calls ≤ refills + counted hand-offs (one fill per refill)',
+              upstream <= clusters.length + handoffs,
+              `upstream calls = ${String(upstream)}, refills = ${String(clusters.length)}, hand-offs = ${String(handoffs)}`,
+            ),
+          );
+          details.push(
+            `request deduplication: ${String(coalesced)} requests coalesced, ${String(handoffs)} hand-offs, ${String(upstream)} upstream calls over ${String(clusters.length)} refills`,
+          );
+        }
         q13 = {
           medianPerRefill: percentile(sorted, 0.5),
           refills: clusters.length,
@@ -813,6 +961,7 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
   }
 
   const count = summaryValue(s.summary, 'http_reqs{phase:measure}', 'count');
+  const redisCalls = redisScriptCalls(s);
   return {
     name: s.name,
     title: titleOf(s.name, kind),
@@ -829,6 +978,7 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
     achievedRps:
       kind === 'k5' ||
       s.name === 'k8-shared' ||
+      s.name === 'k8-lease-shared' ||
       kind === 'k2' ||
       kind === 'k9' ||
       s.name.startsWith('q13-burst')
@@ -848,6 +998,7 @@ export function evaluate(s: ScenarioData, measureSeconds: number): ScenarioResul
         : {}),
     },
     limiterUnavailable: gatewayDelta(s, 'pulsegate_rate_limiter_unavailable_total', {}),
+    ...(redisCalls === undefined ? {} : { redisScriptCalls: redisCalls }),
     ...(q13 === undefined ? {} : { q13 }),
     gates,
     details,
@@ -1014,6 +1165,8 @@ export interface Meta {
   versions: Record<string, string>;
   git: { commit: string; dirtyFiles: number };
   workloadHashes: Record<string, string>;
+  /** Recorded since ADR-0050: the gateway under test deduplicates concurrent misses. Absent means true. */
+  requestDeduplication?: boolean;
   /** Recorded since ADR-0048; absent in earlier runs. */
   redisLimiter?: { commandTimeoutMs: number; failurePolicy: string | null };
 }
@@ -1028,9 +1181,9 @@ const OFFERED: Record<string, (name: string, profile: string) => string> = {
   k6: (_n, p) => `${p === 'full' ? '100' : '30'} rps`,
   k7: (_n, p) => `${p === 'full' ? '200' : '50'} rps`,
   k8: (n, p) =>
-    n === 'k8-shared'
+    n === 'k8-shared' || n === 'k8-lease-shared'
       ? '40 rps, one subject, alternating instances'
-      : `${p === 'full' ? '500' : '100'} rps, ${n.startsWith('k8-tput-2') ? '2 instances' : '1 instance'}`,
+      : `${p === 'full' ? '500' : '100'} rps, ${n.includes('tput-2') ? '2 instances' : '1 instance'}`,
   k9: () => '100 → 4,000 rps over 90 s',
   q13: (n, p) =>
     n.startsWith('q13-burst')
@@ -1170,7 +1323,32 @@ export function render(
   // Q13: the decision rule fixed in docs/plans/q13-stampede.md §4, applied to the measured herd and control.
   const herd = results.find((r) => r.name === 'q13-herd');
   const control = results.find((r) => r.name === 'q13-control');
-  if (herd?.q13 !== undefined && control?.q13 !== undefined) {
+  if (
+    meta.requestDeduplication !== false &&
+    herd?.q13 !== undefined &&
+    control?.q13 !== undefined
+  ) {
+    lines.push('## Q13 after request deduplication (ADR-0050)');
+    lines.push('');
+    lines.push(
+      'The decision rule of `docs/plans/q13-stampede.md` §4 was applied before the feature existed (ADR-0049). This run ' +
+        'checks the result with the gates fixed in `docs/plans/request-dedup.md` §4: one upstream call per burst, and per ' +
+        'refill at most one upstream call plus counted hand-offs.',
+    );
+    lines.push('');
+    lines.push(
+      table(
+        ['scenario', 'refills', 'median upstream calls per refill', 'origin peak in-flight'],
+        [herd, control].map((r) => [
+          r.name,
+          String(r.q13?.refills ?? Number.NaN),
+          String(r.q13?.medianPerRefill ?? Number.NaN),
+          String(r.q13?.originPeakInFlight ?? Number.NaN),
+        ]),
+      ),
+    );
+    lines.push('');
+  } else if (herd?.q13 !== undefined && control?.q13 !== undefined) {
     lines.push('## Q13 decision rule (docs/plans/q13-stampede.md §4, fixed before measuring)');
     lines.push('');
     const verdict = q13Verdict(herd, control);
@@ -1193,6 +1371,54 @@ export function render(
   }
 
   // Q15: event-loop stalls vs fail-closed limiter 503s, for every Redis throughput window (including repeats).
+  // Token leasing (ADR-0053): Redis script calls per request, with and without leases, through 2 instances.
+  const unleased = results.find((r) => r.name === 'k8-tput-2' || r.name === 'k8-tput-2-r1');
+  const leasedRun = results.find((r) => r.name === 'k8-lease-tput-2');
+  const leaseShared = results.find((r) => r.name === 'k8-lease-shared');
+  if (leasedRun !== undefined && leaseShared !== undefined) {
+    lines.push('## Token leasing (ADR-0053)');
+    lines.push('');
+    lines.push(
+      'Opt-in per route (`rateLimit.lease`). The correctness gate is the accepted count of the shared subject (above): ' +
+        'never above the exact bucket, and at most `instances × (size + 1)` tokens below its lower end. ' +
+        'The cost and effect below are measured, informational, and compare windows of one run on one machine.',
+    );
+    lines.push('');
+    const row = (label: string, r: ScenarioResult | undefined): string[] => {
+      if (r === undefined) return [label, 'n/a', 'n/a', 'n/a', 'n/a', 'n/a'];
+      const calls = r.redisScriptCalls;
+      const per1000 =
+        calls === undefined || r.latency.count === 0
+          ? 'n/a'
+          : ((calls / r.latency.count) * 1000).toFixed(0);
+      return [
+        label,
+        String(r.latency.count),
+        calls === undefined ? 'n/a' : String(calls),
+        per1000,
+        `${r.latency.med.toFixed(2)} / ${r.latency.p99.toFixed(2)}`,
+        `${(r.usage['redis']?.cpuAvgPct ?? Number.NaN).toFixed(1)} %`,
+      ];
+    };
+    lines.push(
+      table(
+        [
+          'window',
+          'measured requests',
+          'Redis script calls',
+          'calls per 1000 measured requests (calls include warm-up)',
+          'latency p50 / p99 ms',
+          'redis CPU avg',
+        ],
+        [
+          row('leases off (k8-tput-2)', unleased),
+          row('leases on, size 20 (k8-lease-tput-2)', leasedRun),
+        ],
+      ),
+    );
+    lines.push('');
+  }
+
   const k8 = results.filter((r) => r.name.startsWith('k8-tput-'));
   if (k8.length > 0) {
     lines.push('## Redis limiter: event-loop stalls vs fail-closed 503s (Q15)');
@@ -1347,6 +1573,8 @@ export async function loadScenario(dir: string, name: string): Promise<ScenarioD
       ordersAfter: await readJson(p('after.orders.json')),
       adminBefore: await readJson(p('before.admin.json')),
       adminAfter: await readJson(p('after.admin.json')),
+      redisBefore: await readText(p('before.redis.txt'), true),
+      redisAfter: await readText(p('after.redis.txt'), true),
     },
     usage: summarizeStats((await readText(p('stats.jsonl'), true)).split('\n')),
     health: existsSync(p('health.json')) ? await readText(p('health.json')) : undefined,
@@ -1372,7 +1600,9 @@ export async function generate(
   if (names.length === 0) throw new Error('no scenario summaries in the run directory');
   const results: ScenarioResult[] = [];
   for (const name of names) {
-    const result = evaluate(await loadScenario(dir, name), measureSeconds);
+    const result = evaluate(await loadScenario(dir, name), measureSeconds, {
+      requestDeduplication: meta.requestDeduplication !== false,
+    });
     result.offered = OFFERED[kindOf(name)]?.(name, meta.profile) ?? '';
     results.push(result);
   }

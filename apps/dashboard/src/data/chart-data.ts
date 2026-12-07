@@ -118,7 +118,7 @@ export const ERROR_SERIES: readonly SeriesDef[] = [
 export const cacheHitPoints = (s: readonly RouteSlice[]) =>
   valuePoints(s, 'hitRatio', (b) => b.rates.cacheHitRatio, {
     unit: '%',
-    denominator: (b) => b.counters.cache.hit + b.counters.cache.miss,
+    denominator: (b) => b.counters.cache.hit + b.counters.cache.miss + b.counters.cache.coalesced,
     denominatorLabel: 'lookups (bypasses excluded)',
   });
 

@@ -1,0 +1,18 @@
+# Tracing demo (ADR-0054), on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.tracing.yml up --build
+#   curl -i -H 'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01' -H "X-API-Key: <demo key>" localhost:8080/api/orders/1
+#   open http://127.0.0.1:16686 and search service "pulsegate" (or the trace ID above)
+# Local only: Jaeger's UI and OTLP port are published on 127.0.0.1.
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:16686:16686'
+
+  gateway:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    depends_on:
+      - jaeger

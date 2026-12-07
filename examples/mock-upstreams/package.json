@@ -2,6 +2,7 @@
   "name": "@pulsegate/mock-upstreams",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Mock upstream HTTP service with fault injection for PulseGate development and tests",
   "type": "module",
   "exports": {

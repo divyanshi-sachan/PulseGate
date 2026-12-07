@@ -308,3 +308,30 @@ describe('TargetSet reporting', () => {
     ).toThrow('at least one target');
   });
 });
+
+describe('TargetSet active check verdicts (ADR-0051)', () => {
+  it('a down verdict ejects a healthy target within the ejection limits, an up verdict re-admits at once', () => {
+    const { set, states, changes } = make(3);
+    set.reportCheck(1, false);
+    expect(states()).toEqual(['healthy', 'ejected', 'healthy']);
+    set.reportCheck(1, true);
+    expect(states()).toEqual(['healthy', 'healthy', 'healthy']);
+    expect(changes).toEqual(['t1:healthy->ejected', 't1:ejected->healthy']);
+  });
+
+  it('never ejects the last target that is not ejected, whatever the checks say', () => {
+    const { set, states } = make(2, { maxEjectedPercent: 100 });
+    set.reportCheck(0, false);
+    set.reportCheck(1, false);
+    expect(states().filter((s) => s === 'ejected')).toHaveLength(1);
+  });
+
+  it('a down verdict on a probing target ejects it again', () => {
+    const { set, advance, states } = make(3, { ejectionMs: 100 });
+    set.reportCheck(0, false);
+    advance(100);
+    expect(states()[0]).toBe('probing');
+    set.reportCheck(0, false);
+    expect(states()[0]).toBe('ejected');
+  });
+});

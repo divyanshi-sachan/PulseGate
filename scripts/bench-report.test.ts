@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   acceptedInterval,
   q13Verdict,
+  redisScriptCalls,
   refillClusters,
   describeSaturation,
   evaluate,
@@ -306,7 +307,9 @@ describe('Q15 evidence per Redis window', () => {
   });
 });
 
-describe('Q13 stampede evaluation', () => {
+const BASELINE = { requestDeduplication: false };
+
+describe('Q13 stampede evaluation (no deduplication, ADR-0049)', () => {
   /** A herd-like run: `refills` clusters of `perRefill` MISSes 2 s apart, HITs in between. */
   function stampede(
     name: string,
@@ -362,6 +365,16 @@ describe('Q13 stampede evaluation', () => {
     };
   }
 
+  it('herd: one upstream call per refill passes; many per refill fails the deduplication gate', () => {
+    const single = evaluate(stampede('q13-herd', { refills: 3, perRefill: 1 }), 10);
+    expect(single.gates.filter((g) => !g.pass)).toEqual([]);
+    expect(single.q13).toEqual({ medianPerRefill: 1, refills: 3, originPeakInFlight: 1 });
+    const stampeding = evaluate(stampede('q13-herd', { refills: 3, perRefill: 12 }), 10);
+    expect(stampeding.gates.filter((g) => !g.pass).map((g) => g.name)).toEqual([
+      'upstream calls ≤ refills + counted hand-offs (one fill per refill)',
+    ]);
+  });
+
   it('clusters MISSes into refills by time gaps', () => {
     expect(refillClusters(stampede('q13-herd', { refills: 3, perRefill: 12 }).raw)).toEqual([
       12, 12, 12,
@@ -369,7 +382,7 @@ describe('Q13 stampede evaluation', () => {
   });
 
   it('gates pass when k6, /metrics and the mock agree, and record per-refill amplification', () => {
-    const result = evaluate(stampede('q13-herd', { refills: 3, perRefill: 12 }), 10);
+    const result = evaluate(stampede('q13-herd', { refills: 3, perRefill: 12 }), 10, BASELINE);
     expect(result.gates.filter((g) => !g.pass)).toEqual([]);
     expect(result.q13).toEqual({ medianPerRefill: 12, refills: 3, originPeakInFlight: 12 });
   });
@@ -378,6 +391,7 @@ describe('Q13 stampede evaluation', () => {
     const failed = evaluate(
       stampede('q13-herd', { refills: 3, perRefill: 12, upstream: 40 }),
       10,
+      BASELINE,
     ).gates.filter((g) => !g.pass);
     expect(failed.map((g) => g.name)).toContain('k6 MISS = upstream calls (mock /_stats)');
   });
@@ -386,28 +400,34 @@ describe('Q13 stampede evaluation', () => {
     const control = evaluate(
       stampede('q13-control', { refills: 3, perRefill: 1, gatewayMemMiB: 80 }),
       10,
+      BASELINE,
     );
     const big = evaluate(
       stampede('q13-herd', { refills: 3, perRefill: 12, gatewayMemMiB: 90 }),
       10,
+      BASELINE,
     );
     expect(q13Verdict(big, control).implement).toBe(true); // 12 ≥ 10 and in-flight 12 ≥ 10
     const small = evaluate(
       stampede('q13-herd', { refills: 3, perRefill: 4, gatewayMemMiB: 90 }),
       10,
+      BASELINE,
     );
     expect(q13Verdict(small, control).implement).toBe(false); // 4 < 10
     const lowInFlight = evaluate(
       stampede('q13-herd', { refills: 3, perRefill: 12, inFlight: 3, gatewayMemMiB: 90 }),
       10,
+      BASELINE,
     );
     expect(q13Verdict(lowInFlight, control).implement).toBe(false); // in-flight 3, memory +10 MiB: neither cost met
   });
 
   it('burst: requires exactly N upstream calls and a start spread under the upstream delay', () => {
     const run = stampede('q13-burst-n20-r1', { refills: 1, perRefill: 20 }); // all 20 miss, as in a real burst
-    expect(evaluate(run, 10).gates.filter((g) => !g.pass)).toEqual([]);
-    const wrongN = evaluate({ ...run, name: 'q13-burst-n50-r1' }, 10).gates.filter((g) => !g.pass);
+    expect(evaluate(run, 10, BASELINE).gates.filter((g) => !g.pass)).toEqual([]);
+    const wrongN = evaluate({ ...run, name: 'q13-burst-n50-r1' }, 10, BASELINE).gates.filter(
+      (g) => !g.pass,
+    );
     expect(wrongN.map((g) => g.name)).toContain(
       'upstream calls = N (no coalescing: every simultaneous request misses)',
     );
@@ -419,10 +439,58 @@ describe('Q13 stampede evaluation', () => {
       },
     };
     expect(
-      evaluate(spread, 10)
+      evaluate(spread, 10, BASELINE)
         .gates.filter((g) => !g.pass)
         .map((g) => g.name),
     ).toContain('all N requests started within the 300 ms upstream delay (valid burst)');
+  });
+});
+
+describe('Q13 stampede evaluation with request deduplication (ADR-0050)', () => {
+  /** Burst of N: one MISS (the leader) and N − 1 COALESCED, one upstream call. */
+  function burst(n: number, opts: { upstream?: number; coalesced?: number } = {}): ScenarioData {
+    const base = k4Scenario();
+    const responses: RawRun['responses'] = [];
+    const durations: RawRun['durations'] = [];
+    for (let i = 0; i < n; i++) {
+      const cache = i === 0 ? 'MISS' : 'COALESCED';
+      const tags = { route: 'bench-stampede', status: '200', cache, phase: 'measure' };
+      responses.push({ tags, timeMs: i });
+      durations.push({ tags, timeMs: 300 + i, durationMs: 300 });
+    }
+    return {
+      ...base,
+      name: `q13-burst-n${String(n)}-r1`,
+      raw: { ...base.raw, responses, durations },
+      snap: {
+        ...base.snap,
+        metricsAfter: parsePrometheus(
+          [
+            'pulsegate_cache_requests_total{route="bench-stampede",result="miss"} 1',
+            `pulsegate_cache_requests_total{route="bench-stampede",result="coalesced"} ${String(opts.coalesced ?? n - 1)}`,
+            `pulsegate_requests_total{route="bench-stampede",status_class="2xx",code="none"} ${String(n)}`,
+          ].join('\n'),
+        ),
+        ordersBefore: { total: 0, byPath: {} },
+        ordersAfter: {
+          total: opts.upstream ?? 1,
+          byPath: { '/bench/stampede/burst': opts.upstream ?? 1 },
+          maxInFlight: { '/bench/stampede/burst': 1 },
+        },
+      },
+    };
+  }
+
+  it('burst: one upstream call and N − 1 coalesced responses', () => {
+    expect(evaluate(burst(50), 10).gates.filter((g) => !g.pass)).toEqual([]);
+  });
+
+  it('burst: fails if the upstream saw more than one call (deduplication broken)', () => {
+    // 50 misses reaching the upstream would also break the k6/mock reconciliation, which is the point.
+    const failed = evaluate(burst(50, { upstream: 50 }), 10).gates.filter((g) => !g.pass);
+    expect(failed.map((g) => g.name)).toContain(
+      'upstream calls = 1 (request deduplication: every simultaneous request shares one fill)',
+    );
   });
 });
 
@@ -564,5 +632,24 @@ describe('honesty rules', () => {
       [5, 429],
     ]);
     expect(raw.measureSpanMs).toBe(2005);
+  });
+});
+
+describe('token leasing evaluation (ADR-0053)', () => {
+  it('counts Redis script calls from commandstats and ignores a run without them', () => {
+    const base = k4Scenario();
+    const withStats = (before: string, after: string) => ({
+      ...base,
+      snap: { ...base.snap, redisBefore: before, redisAfter: after },
+    });
+    expect(
+      redisScriptCalls(
+        withStats(
+          'cmdstat_evalsha:calls=10,usec=1\ncmdstat_eval:calls=1,usec=1',
+          'cmdstat_evalsha:calls=110,usec=1\ncmdstat_eval:calls=2,usec=1',
+        ),
+      ),
+    ).toBe(101);
+    expect(redisScriptCalls(base)).toBeUndefined();
   });
 });

@@ -120,6 +120,8 @@ const serverSchema = z
   .strictObject({
     host: z.string().min(1).default('0.0.0.0'),
     port: port.default(8080),
+    /** Accept a client's X-Request-ID when it matches ^[A-Za-z0-9._-]{8,64}$; off by default (ADR-0054). */
+    acceptRequestId: z.boolean().default(false),
     trustedProxies: z
       .array(
         z
@@ -350,6 +352,13 @@ const routeSchema = z.strictObject({
   rateLimit: z.strictObject({
     capacity: positiveInt,
     refillRatePerSecond: z.number().positive(),
+    /** Redis mode only, off unless set: take `size` tokens per Redis call and serve them locally (ADR-0053). */
+    lease: z
+      .strictObject({
+        size: positiveInt.max(100_000),
+        ttlMs: z.int().min(10).max(10_000).default(200),
+      })
+      .optional(),
   }),
   timeoutMs: z.int().min(1).max(300_000).default(3000),
   /** Optional per-attempt cut-off within timeoutMs; enables retrying hung attempts (ADR-0033). */
@@ -373,6 +382,20 @@ const baseConfigSchema = z.strictObject({
   admin: listener({ host: '127.0.0.1', port: 9090 }),
   operations: listener({ host: '127.0.0.1', port: 9091 }),
   rateLimit: rateLimitSchema,
+  /** Distributed tracing (ADR-0054): off unless enabled here or by OTEL_EXPORTER_OTLP_ENDPOINT. */
+  tracing: z
+    .strictObject({
+      enabled: z.boolean().default(false),
+      /** OTLP/HTTP base URL (e.g. http://jaeger:4318); the OTEL_EXPORTER_OTLP_ENDPOINT variable overrides it. */
+      endpoint: z.url({ protocol: /^https?$/ }).optional(),
+      /** Parent-based sampling: the share of new traces recorded; a sampled inbound parent is always followed. */
+      sampleRatio: z.number().min(0).max(1).default(1),
+      serviceName: z
+        .string()
+        .regex(/^[A-Za-z0-9._-]{1,64}$/)
+        .default('pulsegate'),
+    })
+    .prefault({}),
   /** Global bounds for the per-instance response cache (ADR-0036). */
   responseCache: z
     .strictObject({
@@ -464,6 +487,26 @@ function checkCrossFieldRules(config: BaseConfig, ctx: z.RefinementCtx): void {
           : ['upstreams', i, 'circuitBreaker', 'halfOpenSuccessThreshold'],
       message: `${String(threshold)} exceeds halfOpenMaxRequests (${String(maxProbes)}) for upstream "${upstream.id}"; the breaker could never close (ADR-0033)`,
     });
+  });
+
+  config.routes.forEach((route, i) => {
+    const lease = route.rateLimit.lease;
+    if (lease === undefined) return;
+    if (config.rateLimit.mode !== 'redis') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['routes', i, 'rateLimit', 'lease'],
+        message:
+          'needs rateLimit.mode "redis": leases are taken from the shared Redis bucket (ADR-0053)',
+      });
+    }
+    if (lease.size > route.rateLimit.capacity) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['routes', i, 'rateLimit', 'lease', 'size'],
+        message: `must not exceed the route's capacity (${String(route.rateLimit.capacity)}); a lease cannot hold more tokens than the bucket (ADR-0053)`,
+      });
+    }
   });
 
   config.routes.forEach((route, i) => {

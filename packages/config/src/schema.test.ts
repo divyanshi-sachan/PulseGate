@@ -54,10 +54,12 @@ describe('defaults', () => {
     expect(config.server).toEqual({
       host: '0.0.0.0',
       port: 8080,
+      acceptRequestId: false,
       trustedProxies: [],
       limits: { maxRequestBodyBytes: 1_048_576, maxResponseBodyBytes: 10_485_760 },
       shutdownTimeoutMs: 10_000,
     });
+    expect(config.tracing).toEqual({ enabled: false, sampleRatio: 1, serviceName: 'pulsegate' });
     expect(config.admin).toEqual({ host: '127.0.0.1', port: 9090 });
     expect(config.operations).toEqual({ host: '127.0.0.1', port: 9091 });
     expect(config.rateLimit).toEqual({
@@ -462,11 +464,103 @@ describe('rate-limit mode (ADR-0005)', () => {
     });
   });
 
+  describe('token leasing (ADR-0053)', () => {
+    const redisMode = (c: TestInput) => {
+      c['rateLimit'] = { mode: 'redis', redisFailurePolicy: 'closed' };
+    };
+
+    it('is off by default: the resolved route has no lease', () => {
+      const config = parseConfig(withInput(redisMode));
+      expect(config.routes[0]?.rateLimit).toEqual({ capacity: 60, refillRatePerSecond: 1 });
+    });
+
+    it('accepts a lease in redis mode and defaults its ttl to 200 ms', () => {
+      const config = parseConfig(
+        withInput((c) => {
+          redisMode(c);
+          c.routes[0]['rateLimit'] = { capacity: 60, refillRatePerSecond: 1, lease: { size: 20 } };
+        }),
+      );
+      expect(config.routes[0]?.rateLimit.lease).toEqual({ size: 20, ttlMs: 200 });
+    });
+
+    it('rejects a lease outside redis mode', () => {
+      expectIssue(
+        withInput((c) => {
+          c.routes[0]['rateLimit'] = { capacity: 60, refillRatePerSecond: 1, lease: { size: 5 } };
+        }),
+        'routes[0] ("get-orders").rateLimit.lease',
+        /needs rateLimit.mode "redis"/,
+      );
+    });
+
+    it('rejects a lease larger than the bucket, and out-of-range sizes and ttls', () => {
+      const lease = (value: unknown) =>
+        withInput((c) => {
+          redisMode(c);
+          c.routes[0]['rateLimit'] = { capacity: 60, refillRatePerSecond: 1, lease: value };
+        });
+      expectIssue(
+        lease({ size: 61 }),
+        'routes[0] ("get-orders").rateLimit.lease.size',
+        /must not exceed the route's capacity/,
+      );
+      expectIssue(lease({ size: 0 }), 'routes[0] ("get-orders").rateLimit.lease.size', /./);
+      expectIssue(
+        lease({ size: 5, ttlMs: 9 }),
+        'routes[0] ("get-orders").rateLimit.lease.ttlMs',
+        /./,
+      );
+      expectIssue(
+        lease({ size: 5, ttlMs: 10_001 }),
+        'routes[0] ("get-orders").rateLimit.lease.ttlMs',
+        /./,
+      );
+      expectIssue(
+        lease({ size: 5, extra: 1 }),
+        'routes[0] ("get-orders").rateLimit.lease.extra',
+        /unknown key/,
+      );
+    });
+  });
+
   it('rejects a route without a rate limit', () => {
     expectIssue(
       withInput((c) => delete c.routes[0]['rateLimit']),
       'routes[0] ("get-orders").rateLimit',
       /expected object/,
+    );
+  });
+});
+
+describe('tracing and request IDs (ADR-0054)', () => {
+  it('accepts a tracing section and acceptRequestId', () => {
+    const config = parseConfig({
+      ...minimal(),
+      server: { acceptRequestId: true },
+      tracing: {
+        enabled: true,
+        endpoint: 'http://jaeger:4318',
+        sampleRatio: 0.25,
+        serviceName: 'gw-1',
+      },
+    });
+    expect(config.server.acceptRequestId).toBe(true);
+    expect(config.tracing).toEqual({
+      enabled: true,
+      endpoint: 'http://jaeger:4318',
+      sampleRatio: 0.25,
+      serviceName: 'gw-1',
+    });
+  });
+
+  it('rejects a sample ratio outside 0..1, a non-http endpoint and an odd service name', () => {
+    expectIssue({ ...minimal(), tracing: { sampleRatio: 1.5 } }, 'tracing.sampleRatio', /./);
+    expectIssue({ ...minimal(), tracing: { endpoint: 'ftp://x' } }, 'tracing.endpoint', /./);
+    expectIssue(
+      { ...minimal(), tracing: { serviceName: 'has space' } },
+      'tracing.serviceName',
+      /./,
     );
   });
 });

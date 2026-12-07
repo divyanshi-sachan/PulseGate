@@ -277,7 +277,7 @@ function counters(overrides: Partial<RouteCounters> = {}): RouteCounters {
     codes: {},
     rl: { allowed: 0, rejected: 0, degraded: 0 },
     rlUnavailable: 0,
-    cache: { hit: 0, miss: 0, bypass: 0 },
+    cache: { hit: 0, miss: 0, bypass: 0, coalesced: 0 },
     store: { stored: 0, notStorable: 0, tooLarge: 0 },
     attempts: { success: 0, failure: 0, aborted: 0 },
     retries: 0,
@@ -299,7 +299,7 @@ describe('rate formulas (plan §2.3)', () => {
         status: { '1xx': 0, '2xx': 12, '3xx': 2, '4xx': 4, '5xx': 2 },
         rl: { allowed: 15, rejected: 3, degraded: 1 },
         rlUnavailable: 2,
-        cache: { hit: 6, miss: 2, bypass: 4 },
+        cache: { hit: 6, miss: 2, bypass: 4, coalesced: 2 },
         store: { stored: 1, notStorable: 1, tooLarge: 0 },
         attempts: { success: 9, failure: 3, aborted: 2 },
         retries: 4,
@@ -314,17 +314,28 @@ describe('rate formulas (plan §2.3)', () => {
       abortRate: 5 / 25,
       rateLimitRejectionRate: 3 / 18,
       rateLimiterUnavailableRate: 2 / 20,
-      cacheHitRatio: 6 / 8, // bypasses excluded
-      cacheBypassRate: 4 / 12,
+      cacheHitRatio: 6 / 10, // bypasses excluded, coalesced requests are lookups that did not hit
+      cacheCoalescedRate: 2 / 10,
+      cacheBypassRate: 4 / 14,
       cacheStoreRate: 1 / 2,
       upstreamFailureRate: 3 / 12, // aborted attempts are neutral
       retryRate: 4 / 10, // retries ÷ first attempts (14 − 4)
     });
   });
 
+  it('counts coalesced requests as lookups that were not hits', () => {
+    const rates = routeRates(
+      counters({ cache: { hit: 2, miss: 1, bypass: 0, coalesced: 7 } }),
+      1000,
+    );
+    expect(rates.cacheHitRatio).toBe(0.2);
+    expect(rates.cacheCoalescedRate).toBe(0.7);
+  });
+
   it('keeps cache bypasses out of the hit ratio', () => {
     expect(
-      routeRates(counters({ cache: { hit: 1, miss: 1, bypass: 1000 } }), 1000).cacheHitRatio,
+      routeRates(counters({ cache: { hit: 1, miss: 1, bypass: 1000, coalesced: 0 } }), 1000)
+        .cacheHitRatio,
     ).toBe(0.5);
   });
 

@@ -86,14 +86,14 @@ Fixed-size **typed arrays**, preallocated at startup. Nothing grows with traffic
 | Retained sample count per bucket | `Uint16Array(30)` | 60 |
 | Observations per bucket | `Uint32Array(30)` | 120 |
 | Bucket start times | `Float64Array(30)` | 240 |
-| Counters, route series | `Uint32Array(30 × 36)` (§2.3) | 4,320 |
+| Counters, route series | `Uint32Array(30 × 37)` (§2.3; 36 until `cache.coalesced` was added, ADR-0050) | 4,440 |
 | Counters, upstream series | `Uint32Array(30 × 4)` | 480 |
 
-- **Payload:** **66,180 B (64.6 KiB) per route series**, **62,340 B (60.9 KiB) per upstream series**.
-- **Total bound:** **(R + 2) × 64.6 KiB + U × 60.9 KiB**, plus small fixed object overhead per series. For example:
-  - 10 routes / 5 upstreams: 1.05 MiB
-  - 50 / 20: 4.47 MiB
-  - 200 / 100: 18.69 MiB
+- **Payload:** **66,300 B (64.7 KiB) per route series**, **62,340 B (60.9 KiB) per upstream series**.
+- **Total bound:** **(R + 2) × 64.7 KiB + U × 60.9 KiB**, plus small fixed object overhead per series. For example:
+  - 10 routes / 5 upstreams: 1.06 MiB
+  - 50 / 20: 4.48 MiB
+  - 200 / 100: 18.72 MiB
 - The computed bound is logged at startup.
 - **Benchmark (required):** `scripts/bench-stats-window.ts` (run with `--expose-gc`, also in CI) builds windows for
   10/5, 50/20 and 200/100 routes/upstreams, fills **every** bucket and reservoir, and measures the change in
@@ -102,7 +102,7 @@ Fixed-size **typed arrays**, preallocated at startup. Nothing grows with traffic
 - Mutation: replace the typed reservoir with an unbounded array → the benchmark and unit bound tests fail.
 
 ### 2.3 Counters and every rate's formula (review fix)
-Per route bucket, **36 counters**:
+Per route bucket, **37 counters** (36 before `cache.coalesced`, ADR-0050):
 - `requests` (completed responses) and `aborted` (client left before the response finished).
 - `status{1xx..5xx}`.
 - `code{…15 registry codes…}`.

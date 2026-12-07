@@ -2,6 +2,7 @@
   "name": "@pulsegate/cache",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Bounded response cache and HTTP cacheability rules",
   "type": "module",
   "exports": {

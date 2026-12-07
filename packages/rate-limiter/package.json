@@ -2,6 +2,7 @@
   "name": "@pulsegate/rate-limiter",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Token-bucket rate limiter interface and implementations",
   "type": "module",
   "exports": {

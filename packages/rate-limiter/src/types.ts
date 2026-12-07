@@ -1,8 +1,18 @@
+/** Opt-in token leasing for the Redis limiter (ADR-0053). */
+export interface LeaseSettings {
+  /** Tokens taken from the shared bucket per Redis call (at most the capacity). */
+  size: number;
+  /** How long an instance may hold a lease before returning what is left. */
+  ttlMs: number;
+}
+
 export interface RateLimitPolicy {
   /** Maximum tokens; a new bucket starts full. */
   capacity: number;
   /** Tokens added per second. */
   refillRatePerSecond: number;
+  /** Redis mode only; absent (the default) means one atomic Redis call per decision. */
+  lease?: LeaseSettings | undefined;
 }
 
 export interface RateLimitDecision {

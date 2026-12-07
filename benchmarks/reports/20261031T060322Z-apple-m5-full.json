@@ -1,0 +1,204 @@
+{
+  "runId": "20261031T060322Z-apple-m5-full",
+  "profile": "full",
+  "startedAt": "2026-10-31T06:03:22.717Z",
+  "host": {
+    "cpuModel": "Apple M5",
+    "logicalCpus": 10,
+    "memoryBytes": 17179869184,
+    "os": "Darwin 25.6.0 (arm64)"
+  },
+  "gitCommit": "6745d2e2078b4f60e37d2581d6091c469de5b4f5",
+  "scenarios": [
+    {
+      "name": "k8-lease-shared",
+      "offered": "40 rps, one subject, alternating instances",
+      "achievedRps": 40.03336102568105,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 1.17096117402165,
+        "med": 0.993542,
+        "p90": 2.019708,
+        "p95": 2.601708,
+        "p99": 3.602334,
+        "max": 7.734458,
+        "count": 1201
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200/429",
+          "pass": true,
+          "evidence": "seen: 200, 429"
+        },
+        {
+          "name": "subject k6: accepted within derived interval",
+          "pass": true,
+          "evidence": "accepted 139, interval [133, 139]"
+        },
+        {
+          "name": "allowed = decisions on both instances",
+          "pass": true,
+          "evidence": "k6 200 = 139, /metrics (2 instances) = 139"
+        }
+      ]
+    },
+    {
+      "name": "k8-lease-tput-2",
+      "offered": "500 rps, 2 instances",
+      "achievedRps": 500,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 0.6690135009999971,
+        "med": 0.550834,
+        "p90": 1.0773590000000002,
+        "p95": 1.2906270999999998,
+        "p99": 2.5717516700000003,
+        "max": 16.168792,
+        "count": 30000
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-lease-plain: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 37501, /metrics = 37501"
+        },
+        {
+          "name": "bench-lease-plain: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 37501, /metrics = 37501"
+        }
+      ]
+    },
+    {
+      "name": "k8-shared",
+      "offered": "40 rps, one subject, alternating instances",
+      "achievedRps": 40.03334245551423,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 1.8202387152373023,
+        "med": 1.719959,
+        "p90": 2.746,
+        "p95": 3.426084,
+        "p99": 5.346541,
+        "max": 17.670084,
+        "count": 1201
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200/429",
+          "pass": true,
+          "evidence": "seen: 200, 429"
+        },
+        {
+          "name": "subject k6: accepted within derived interval",
+          "pass": true,
+          "evidence": "accepted 139, interval [139, 139]"
+        },
+        {
+          "name": "allowed = decisions on both instances",
+          "pass": true,
+          "evidence": "k6 200 = 139, /metrics (2 instances) = 139"
+        }
+      ]
+    },
+    {
+      "name": "k8-tput-1",
+      "offered": "500 rps, 1 instance",
+      "achievedRps": 499.98333333333335,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 0.8051557460582047,
+        "med": 0.607708,
+        "p90": 1.3261836,
+        "p95": 1.6582952,
+        "p99": 3.5345876799999973,
+        "max": 31.987083,
+        "count": 29999
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-redis-plain: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 37499, /metrics = 37499"
+        },
+        {
+          "name": "bench-redis-plain: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 37499, /metrics = 37499"
+        }
+      ]
+    },
+    {
+      "name": "k8-tput-2",
+      "offered": "500 rps, 2 instances",
+      "achievedRps": 500.01666666666665,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 0.8119733253891619,
+        "med": 0.619917,
+        "p90": 1.288625,
+        "p95": 1.5525,
+        "p99": 3.112667,
+        "max": 43.881584,
+        "count": 30001
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-redis-plain: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 37502, /metrics = 37502"
+        },
+        {
+          "name": "bench-redis-plain: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 37502, /metrics = 37502"
+        }
+      ]
+    }
+  ]
+}

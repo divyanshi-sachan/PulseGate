@@ -11,6 +11,7 @@ import {
 } from '@pulsegate/reliability';
 import { GatewayError } from '@pulsegate/shared';
 import type { Dispatcher } from 'undici';
+import { formatTraceparent, type Span, type SpanContext, type Tracer } from '../tracing/index.ts';
 import { buildUpstreamHeaders, filterResponseHeaders } from './headers.ts';
 import type { RegisteredTarget, RegisteredUpstream } from './upstream-registry.ts';
 
@@ -34,6 +35,15 @@ export interface ProxyServiceOptions {
   ) => void;
 }
 
+/** Tracing context for one forwarded request (ADR-0054); absent when tracing is off. */
+export interface ForwardTrace {
+  tracer: Tracer;
+  /** The gateway's server span: each attempt's span is its child. */
+  parent: SpanContext;
+  /** Inbound `tracestate`, already sanitized, passed through untouched. */
+  tracestate?: string;
+}
+
 export interface ForwardRequest {
   request: IncomingMessage;
   route: RouteConfig;
@@ -41,6 +51,7 @@ export interface ForwardRequest {
   forwardedPath: string;
   rawQuery: string;
   requestId: string;
+  trace?: ForwardTrace;
   forwardedFor: readonly string[];
   viaTrustedProxy: boolean;
   /** Aborted when the client goes away; cancels the upstream call. */
@@ -122,6 +133,24 @@ function discard(response: Dispatcher.ResponseData): void {
 }
 
 /** Joins the upstream base path with the forwarded raw path and raw query (ADR-0019 step 6). */
+/**
+ * With tracing on, the upstream gets this ATTEMPT's span as parent (not the client's span ID, not the server span's) and
+ * the client's `tracestate` untouched; the client's own `traceparent` is replaced (ADR-0054).
+ */
+export function withTraceHeaders(
+  headers: Record<string, string | string[]>,
+  span: Span | undefined,
+  tracestate: string | undefined,
+): Record<string, string | string[]> {
+  if (span === undefined) return headers;
+  const out = { ...headers };
+  delete out['traceparent'];
+  delete out['tracestate'];
+  out['traceparent'] = formatTraceparent(span.context);
+  if (tracestate !== undefined) out['tracestate'] = tracestate;
+  return out;
+}
+
 export function upstreamTarget(basePath: string, forwardedPath: string, rawQuery: string): string {
   return `${basePath}${forwardedPath}${rawQuery === '' ? '' : `?${rawQuery}`}`;
 }
@@ -241,7 +270,35 @@ export class ProxyService {
 
     for (let attempt = 1; ; attempt++) {
       input.onAttempt?.();
-      const result = await this.#attempt(input, body, permit, target, deadline);
+      // One client span per attempt; retries are siblings (ADR-0054).
+      const span = input.trace?.tracer.startSpan(
+        'gateway.upstream.attempt',
+        'client',
+        input.trace.parent,
+      );
+      span?.setAttribute('pulsegate.route', route.id);
+      span?.setAttribute('pulsegate.upstream', upstream.config.id);
+      span?.setAttribute('pulsegate.target', target.id);
+      span?.setAttribute('pulsegate.attempt', attempt);
+      let result: AttemptResult;
+      try {
+        result = await this.#attempt(input, body, permit, target, deadline, span);
+      } catch (error) {
+        span?.setAttribute('pulsegate.outcome', 'aborted');
+        span?.end('error');
+        throw error;
+      }
+      if (result.kind === 'response') {
+        span?.setAttribute(
+          'http.response.status_class',
+          `${String(Math.floor(result.response.statusCode / 100))}xx`,
+        );
+        span?.setAttribute('pulsegate.outcome', 'response');
+        span?.end(result.response.statusCode >= 500 ? 'error' : 'ok');
+      } else {
+        span?.setAttribute('pulsegate.outcome', 'error');
+        span?.end('error');
+      }
       const canRetry = attempt < maxAttempts;
 
       if (result.kind === 'error') {
@@ -308,6 +365,7 @@ export class ProxyService {
     permit: BreakerPermit,
     target: RegisteredTarget,
     deadline: AbortSignal,
+    span: Span | undefined,
   ): Promise<AttemptResult> {
     const { request, route } = input;
     const attemptTimeout =
@@ -323,13 +381,17 @@ export class ProxyService {
       response = await target.dispatcher.request({
         path: upstreamTarget(target.basePath, input.forwardedPath, input.rawQuery),
         method: request.method as Dispatcher.HttpMethod,
-        headers: buildUpstreamHeaders(request.headers, {
-          route,
-          requestId: input.requestId,
-          forwardedFor: input.forwardedFor,
-          viaTrustedProxy: input.viaTrustedProxy,
-          connectionProto: 'http',
-        }),
+        headers: withTraceHeaders(
+          buildUpstreamHeaders(request.headers, {
+            route,
+            requestId: input.requestId,
+            forwardedFor: input.forwardedFor,
+            viaTrustedProxy: input.viaTrustedProxy,
+            connectionProto: 'http',
+          }),
+          span,
+          input.trace?.tracestate,
+        ),
         body: body ?? null,
         signal,
       });

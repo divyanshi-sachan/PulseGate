@@ -50,6 +50,8 @@ export class GatewayMetrics {
   readonly #targetRequests: Counter<'upstream' | 'target' | 'outcome'>;
   readonly #targetEjections: Counter<'upstream' | 'target'>;
   readonly #targetState: Gauge<'upstream' | 'target' | 'state'>;
+  readonly #targetChecks: Counter<'upstream' | 'target' | 'result'>;
+  readonly #leaseEvents: Counter<'event'>;
 
   constructor(options: MetricsOptions) {
     this.#routes = new Set(options.routes);
@@ -183,6 +185,18 @@ export class GatewayMetrics {
       labelNames: ['upstream', 'target', 'state'],
       registers,
     });
+    this.#targetChecks = new Counter({
+      name: 'pulsegate_upstream_target_checks_total',
+      help: 'Active health check probes per target: healthy, unhealthy (ADR-0051).',
+      labelNames: ['upstream', 'target', 'result'],
+      registers,
+    });
+    this.#leaseEvents = new Counter({
+      name: 'pulsegate_rate_limit_lease_events_total',
+      help: 'Token leasing (opt-in per route): served_local, denied_local, fetched, fetched_empty, returned, dropped (ADR-0053).',
+      labelNames: ['event'],
+      registers,
+    });
     for (const upstream of options.upstreams) this.#setBreakerState(upstream, 'closed');
     for (const [upstream, ids] of Object.entries(options.targets ?? {})) {
       for (const id of ids) this.#setTargetState(upstream, id, 'healthy');
@@ -249,6 +263,21 @@ export class GatewayMetrics {
     outcome: 'success' | 'failure' | 'aborted',
   ): void {
     this.#targetRequests.inc({ ...this.#targetLabels(upstreamId, targetId), outcome });
+  }
+
+  /** A token-leasing event: counted per event kind only, never per route or key (ADR-0053). */
+  leaseEvent(
+    event: 'served_local' | 'denied_local' | 'fetched' | 'fetched_empty' | 'returned' | 'dropped',
+  ): void {
+    this.#leaseEvents.inc({ event });
+  }
+
+  /** One active health check probe finished. */
+  upstreamTargetCheck(upstreamId: string, targetId: string, healthy: boolean): void {
+    this.#targetChecks.inc({
+      ...this.#targetLabels(upstreamId, targetId),
+      result: healthy ? 'healthy' : 'unhealthy',
+    });
   }
 
   /** A target changed state; `ejected` also counts an ejection. */

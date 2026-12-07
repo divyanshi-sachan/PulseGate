@@ -101,5 +101,5 @@ default with opt-out). _
 1. ADR (the design and your D1–D3) + `InflightFills` + unit tests + config bounds (schema, ADR-0026, example YAML,
    defaults test).
 2. Gateway integration + socket tests + metrics (ADR-0036 rows) + request log + mutations.
-3. Stats window, admin contract, dashboard Cache screen + tests (and the e2e expectation if counts change).
-4. Q13 re-run with the new gates; report and results ADR.
+3. Stats window, admin contract, dashboard Cache screen + tests (and the e2e expectation if counts change). **Done.**
+4. Q13 re-run with the new gates; report and results ADR. **Done** (results in ADR-0050).

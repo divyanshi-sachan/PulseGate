@@ -55,4 +55,13 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0048](0048-redis-command-timeout-default.md) | Raise the Redis command timeout default to 350 ms (Q15) | Accepted |
 | [0049](0049-q13-stampede-measured.md) | Cache stampede measured; request deduplication will be implemented (Q13) | Accepted (design plan next) |
 | [0050](0050-request-deduplication.md) | Request deduplication (single-flight) for cache misses | Accepted (design; step 1 done) |
-| [0051](0051-upstream-targets-and-load-balancing.md) | Upstream targets, load balancing and passive outlier ejection | Accepted (step a) |
+| [0051](0051-upstream-targets-and-load-balancing.md) | Upstream targets, load balancing, ejection and health checks | Accepted (implemented) |
+| [0052](0052-toxiproxy-fault-recovery-suite.md) | Fault-recovery suite behind Toxiproxy | Accepted (implemented) |
+| [0053](0053-redis-token-leasing.md) | Redis token leasing (opt-in) | Accepted (implemented, measured) |
+| [0055](0055-linux-capacity-and-soak-tooling.md) | Capacity and soak on Linux: tooling | Accepted (tooling only, no results) |
+| [0054](0054-distributed-tracing.md) | Distributed tracing and opt-in request IDs | Accepted (implemented; overhead not measured) |
+| [0060](0060-license-and-contribution-policy.md) | License (Apache-2.0) and contribution policy | Accepted |
+| [0063](0063-release-process.md) | Release process (SemVer from 0.1.0, GHCR plan) | Accepted (plan; automation not implemented) |
+| [0058](0058-admin-read-additions.md) | Admin read filters (`stats?routes=`, `upstreams?ids=`) | Accepted (implemented; System/Keys/Configuration are Phase 3) |
+| [0064](0064-sandbox-sizing-result.md) | Sandbox sizing result (pool matrix) | Accepted (record; verdict NO-GO) |
+| [0057](0057-request-records.md) | No request records; headers-and-counters panel | Accepted |

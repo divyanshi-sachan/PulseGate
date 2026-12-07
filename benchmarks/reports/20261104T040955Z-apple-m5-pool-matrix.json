@@ -1,0 +1,4349 @@
+{
+  "runId": "20261104T040955Z-apple-m5",
+  "smoke": false,
+  "verdict": {
+    "status": "NO-GO",
+    "m": 0,
+    "reason": "M = 12 fails a budget (or its margin): stop and re-plan (LIVE_DEMO_ARCHITECTURE.md section 4d)"
+  },
+  "meta": {
+    "kind": "pool-matrix",
+    "smoke": false,
+    "startedAt": "2026-11-04T04:09:56.304Z",
+    "host": {
+      "cpuModel": "Apple M5",
+      "logicalCpus": 10,
+      "memoryBytes": 17179869184,
+      "os": "Darwin 25.6.0 (arm64)"
+    },
+    "docker": {
+      "serverVersion": "29.6.1",
+      "operatingSystem": "Docker Desktop",
+      "cpus": 10,
+      "memoryBytes": 8321515520,
+      "composeVersion": "5.3.0"
+    },
+    "limits": {
+      "gateway": {
+        "cpus": 2,
+        "memory": "512m"
+      },
+      "mocks": {
+        "cpus": 1,
+        "memory": "256m"
+      }
+    },
+    "versions": {
+      "node": "v26.4.0",
+      "nodeImage": "node:26.4.0-slim"
+    },
+    "git": {
+      "commit": "6745d2e2078b4f60e37d2581d6091c469de5b4f5",
+      "dirtyFiles": 121
+    },
+    "workload": {
+      "sets": [
+        1,
+        12,
+        24,
+        48
+      ],
+      "repeats": 3,
+      "idleSeconds": 300,
+      "warmupSeconds": 60,
+      "measureSeconds": 300,
+      "offeredRps": 100,
+      "setsLoaded": "min(M, 12), round-robin, each with its own key and routes",
+      "mix": "route 8, cache 5, limit 3, retry 2, breaker 2 (of 20)",
+      "loadGenerator": "scripts/pool-matrix-load.ts (Node fetch on the host, outside the container limits)",
+      "scrapeEveryMs": 5000,
+      "filteredPollEveryMs": 2000,
+      "gzipLevel": "node:zlib default (6)",
+      "dockerStatsSampling": "docker stats --no-stream in a loop (about 0.5-1 Hz)",
+      "heapMetric": "pulsegate_nodejs_heap_size_used_bytes + pulsegate_nodejs_external_memory_bytes",
+      "eventLoopMetric": "pulsegate_nodejs_eventloop_lag_max_seconds (reset at every scrape; first scrape of a phase excluded)"
+    },
+    "workloadHashes": {
+      "docker-compose.pool-matrix.yml": "eecdb7acb93f5875943d37ea77208585e38bbc1f5436be0372f3ac65fa79fee9",
+      "scripts/gen-sandbox-config.ts": "261201196f94615c2f608a460224c89978ba0d57dcd3bd6dd75b63a7b7fb0641",
+      "scripts/pool-matrix-load.ts": "8b2a80ae2f38637f8362bdb54f7e73fc68e879387a65b334fdd2a32ddd01b465",
+      "scripts/pool-matrix-probe.ts": "d46427b8c9e6f911654bca2a5381fdb13c10d660669ec4e3eda9eab2999937e5",
+      "scripts/pool-matrix-report.ts": "e65d34832cd07801fb7a755c4c8e11f5dbafa890f32857efcc7ed128ae14c8b4",
+      "scripts/pool-matrix.sh": "8cef007fb4659f30116d7e345df2c584062dc612eb8103ac3b984c5f9ffa8e04"
+    }
+  },
+  "results": [
+    {
+      "m": 1,
+      "routes": 5,
+      "upstreams": 2,
+      "targets": 4,
+      "repeats": [
+        {
+          "repeat": 1,
+          "metrics": {
+            "repeat": 1,
+            "startupMs": 691,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 15645,
+              "scrapeGzipMaxBytes": 2715,
+              "scrapeMedianBytes": 15615,
+              "scrapeP50Ms": 8.264832999993814,
+              "scrapeP95Ms": 15.917125000007218,
+              "scrapeMaxMs": 24.838749999995343,
+              "scrapeColdMs": 18.386499999999998,
+              "eventLoopMaxMs": 66.879487,
+              "heapMaxBytes": 30720949,
+              "rssMaxBytes": 97980416,
+              "cpuAvgPctOfLimit": 0.46143333333333314,
+              "cpuMaxPctOfLimit": 9.13,
+              "cpuSamples": 150,
+              "filteredStatsMaxBytes": 260443,
+              "filteredUpstreamsMaxBytes": 37157,
+              "filteredStatsP95Ms": 16.18233300000429,
+              "filteredUpstreamsP95Ms": 6.040832999991835,
+              "filteredPollP95Ms": 16.18233300000429,
+              "unfilteredStatsBytes": 143088,
+              "unfilteredStatsMs": 14.203999999997905,
+              "unfilteredUpstreamsBytes": 21025,
+              "unfilteredUpstreamsMs": 3.3340840000018943,
+              "series": {
+                "total": 117,
+                "route": 0,
+                "upstream": 6,
+                "target": 12,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 25152,
+              "scrapeGzipMaxBytes": 3641,
+              "scrapeMedianBytes": 25105,
+              "scrapeP50Ms": 6.843457999988459,
+              "scrapeP95Ms": 67.26774999999907,
+              "scrapeMaxMs": 69.80400000000373,
+              "scrapeColdMs": 4.461250000000291,
+              "eventLoopMaxMs": 96.468991,
+              "heapMaxBytes": 50169052,
+              "rssMaxBytes": 151662592,
+              "cpuAvgPctOfLimit": 7.6883783783783795,
+              "cpuMaxPctOfLimit": 12.815,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 272072,
+              "filteredUpstreamsMaxBytes": 41147,
+              "filteredStatsP95Ms": 66.12287500000093,
+              "filteredUpstreamsP95Ms": 22.55158300002222,
+              "filteredPollP95Ms": 66.12287500000093,
+              "unfilteredStatsBytes": 269059,
+              "unfilteredStatsMs": 68.90424999999232,
+              "unfilteredUpstreamsBytes": 40122,
+              "unfilteredUpstreamsMs": 19.50075000000652,
+              "series": {
+                "total": 237,
+                "route": 85,
+                "upstream": 36,
+                "target": 16,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 15645,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 25152,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 2715,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3641,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 15.917125000007218,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 67.26774999999907,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 66.879487,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 96.468991,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 97980416,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 151662592,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.46143333333333314,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.6883783783783795,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260443,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 272072,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37157,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 41147,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 16.18233300000429,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 66.12287500000093,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 2,
+          "metrics": {
+            "repeat": 2,
+            "startupMs": 466,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 15646,
+              "scrapeGzipMaxBytes": 2716,
+              "scrapeMedianBytes": 15609,
+              "scrapeP50Ms": 8.327040999982273,
+              "scrapeP95Ms": 14.269500000023982,
+              "scrapeMaxMs": 24.849500000000006,
+              "scrapeColdMs": 24.849500000000006,
+              "eventLoopMaxMs": 34.406399,
+              "heapMaxBytes": 31207080,
+              "rssMaxBytes": 96194560,
+              "cpuAvgPctOfLimit": 0.43500000000000016,
+              "cpuMaxPctOfLimit": 12.23,
+              "cpuSamples": 150,
+              "filteredStatsMaxBytes": 260445,
+              "filteredUpstreamsMaxBytes": 37157,
+              "filteredStatsP95Ms": 12.768582999997307,
+              "filteredUpstreamsP95Ms": 5.1883749999979045,
+              "filteredPollP95Ms": 12.768582999997307,
+              "unfilteredStatsBytes": 143081,
+              "unfilteredStatsMs": 16.912666999996873,
+              "unfilteredUpstreamsBytes": 21026,
+              "unfilteredUpstreamsMs": 2.4377499999827705,
+              "series": {
+                "total": 117,
+                "route": 0,
+                "upstream": 6,
+                "target": 12,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 25160,
+              "scrapeGzipMaxBytes": 3642,
+              "scrapeMedianBytes": 25108,
+              "scrapeP50Ms": 6.659958000003826,
+              "scrapeP95Ms": 63.430332999967504,
+              "scrapeMaxMs": 64.90312500001164,
+              "scrapeColdMs": 24.584915999999794,
+              "eventLoopMaxMs": 71.36870300000001,
+              "heapMaxBytes": 45740118,
+              "rssMaxBytes": 156815360,
+              "cpuAvgPctOfLimit": 7.704898648648649,
+              "cpuMaxPctOfLimit": 15.565,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 271613,
+              "filteredUpstreamsMaxBytes": 41148,
+              "filteredStatsP95Ms": 64.58066600002348,
+              "filteredUpstreamsP95Ms": 21.2412089999998,
+              "filteredPollP95Ms": 64.58066600002348,
+              "unfilteredStatsBytes": 268563,
+              "unfilteredStatsMs": 77.01662499998929,
+              "unfilteredUpstreamsBytes": 40100,
+              "unfilteredUpstreamsMs": 22.597374999983003,
+              "series": {
+                "total": 237,
+                "route": 85,
+                "upstream": 36,
+                "target": 16,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 15646,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 25160,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 2716,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3642,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 14.269500000023982,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 63.430332999967504,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 34.406399,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 71.36870300000001,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 96194560,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 156815360,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.43500000000000016,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.704898648648649,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260445,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 271613,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37157,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 41148,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 12.768582999997307,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 64.58066600002348,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 3,
+          "metrics": {
+            "repeat": 3,
+            "startupMs": 477,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 15729,
+              "scrapeGzipMaxBytes": 2723,
+              "scrapeMedianBytes": 15600,
+              "scrapeP50Ms": 7.990000000005239,
+              "scrapeP95Ms": 17.237333,
+              "scrapeMaxMs": 29.05995900000562,
+              "scrapeColdMs": 17.237333,
+              "eventLoopMaxMs": 34.275327000000004,
+              "heapMaxBytes": 33401349,
+              "rssMaxBytes": 103346176,
+              "cpuAvgPctOfLimit": 0.44683333333333336,
+              "cpuMaxPctOfLimit": 10.765,
+              "cpuSamples": 150,
+              "filteredStatsMaxBytes": 260442,
+              "filteredUpstreamsMaxBytes": 37156,
+              "filteredStatsP95Ms": 17.656583000003593,
+              "filteredUpstreamsP95Ms": 5.734667000011541,
+              "filteredPollP95Ms": 17.656583000003593,
+              "unfilteredStatsBytes": 143094,
+              "unfilteredStatsMs": 7.058167000010144,
+              "unfilteredUpstreamsBytes": 21030,
+              "unfilteredUpstreamsMs": 5.086875000008149,
+              "series": {
+                "total": 117,
+                "route": 0,
+                "upstream": 6,
+                "target": 12,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 25146,
+              "scrapeGzipMaxBytes": 3632,
+              "scrapeMedianBytes": 25108,
+              "scrapeP50Ms": 7.492667000013171,
+              "scrapeP95Ms": 69.96158400000422,
+              "scrapeMaxMs": 81.49299999995856,
+              "scrapeColdMs": 6.55225000000064,
+              "eventLoopMaxMs": 73.531391,
+              "heapMaxBytes": 45281211,
+              "rssMaxBytes": 152240128,
+              "cpuAvgPctOfLimit": 7.853817567567567,
+              "cpuMaxPctOfLimit": 20.32,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 271621,
+              "filteredUpstreamsMaxBytes": 41108,
+              "filteredStatsP95Ms": 72.60587500000838,
+              "filteredUpstreamsP95Ms": 26.191333000024315,
+              "filteredPollP95Ms": 72.60587500000838,
+              "unfilteredStatsBytes": 268845,
+              "unfilteredStatsMs": 78.14729200000875,
+              "unfilteredUpstreamsBytes": 40094,
+              "unfilteredUpstreamsMs": 29.964583000022685,
+              "series": {
+                "total": 237,
+                "route": 85,
+                "upstream": 36,
+                "target": 16,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 15729,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 25146,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 2723,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3632,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 17.237333,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 69.96158400000422,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 34.275327000000004,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 73.531391,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 0,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 103346176,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 152240128,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.44683333333333336,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.853817567567567,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260442,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 271621,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37156,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 41108,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 17.656583000003593,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 72.60587500000838,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        }
+      ],
+      "complete": true,
+      "pass": false,
+      "median": {
+        "idle": {
+          "scrapeRawMaxBytes": 15646,
+          "scrapeGzipMaxBytes": 2716,
+          "scrapeMedianBytes": 15609,
+          "scrapeP50Ms": 8.264832999993814,
+          "scrapeP95Ms": 15.917125000007218,
+          "scrapeMaxMs": 24.849500000000006,
+          "scrapeColdMs": 18.386499999999998,
+          "eventLoopMaxMs": 34.406399,
+          "heapMaxBytes": 31207080,
+          "rssMaxBytes": 97980416,
+          "cpuAvgPctOfLimit": 0.44683333333333336,
+          "cpuMaxPctOfLimit": 10.765,
+          "filteredStatsMaxBytes": 260443,
+          "filteredUpstreamsMaxBytes": 37157,
+          "filteredPollP95Ms": 16.18233300000429,
+          "unfilteredStatsBytes": 143088,
+          "unfilteredStatsMs": 14.203999999997905,
+          "unfilteredUpstreamsBytes": 21026,
+          "unfilteredUpstreamsMs": 3.3340840000018943,
+          "series": {
+            "total": 117,
+            "route": 0,
+            "upstream": 6,
+            "target": 12,
+            "unscoped": 99
+          }
+        },
+        "loaded": {
+          "scrapeRawMaxBytes": 25152,
+          "scrapeGzipMaxBytes": 3641,
+          "scrapeMedianBytes": 25108,
+          "scrapeP50Ms": 6.843457999988459,
+          "scrapeP95Ms": 67.26774999999907,
+          "scrapeMaxMs": 69.80400000000373,
+          "scrapeColdMs": 6.55225000000064,
+          "eventLoopMaxMs": 73.531391,
+          "heapMaxBytes": 45740118,
+          "rssMaxBytes": 152240128,
+          "cpuAvgPctOfLimit": 7.704898648648649,
+          "cpuMaxPctOfLimit": 15.565,
+          "filteredStatsMaxBytes": 271621,
+          "filteredUpstreamsMaxBytes": 41147,
+          "filteredPollP95Ms": 66.12287500000093,
+          "unfilteredStatsBytes": 268845,
+          "unfilteredStatsMs": 77.01662499998929,
+          "unfilteredUpstreamsBytes": 40100,
+          "unfilteredUpstreamsMs": 22.597374999983003,
+          "series": {
+            "total": 237,
+            "route": 85,
+            "upstream": 36,
+            "target": 16,
+            "unscoped": 100
+          }
+        },
+        "startupMs": 477
+      }
+    },
+    {
+      "m": 12,
+      "routes": 60,
+      "upstreams": 24,
+      "targets": 48,
+      "repeats": [
+        {
+          "repeat": 1,
+          "metrics": {
+            "repeat": 1,
+            "startupMs": 465,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 31938,
+              "scrapeGzipMaxBytes": 3471,
+              "scrapeMedianBytes": 31805,
+              "scrapeP50Ms": 8.91283299998031,
+              "scrapeP95Ms": 26.20304200000828,
+              "scrapeMaxMs": 40.30883399999584,
+              "scrapeColdMs": 16.894082999999995,
+              "eventLoopMaxMs": 40.108031000000004,
+              "heapMaxBytes": 39417208,
+              "rssMaxBytes": 110063616,
+              "cpuAvgPctOfLimit": 0.5128859060402684,
+              "cpuMaxPctOfLimit": 16.855,
+              "cpuSamples": 149,
+              "filteredStatsMaxBytes": 260438,
+              "filteredUpstreamsMaxBytes": 37156,
+              "filteredStatsP95Ms": 17.57541599997785,
+              "filteredUpstreamsP95Ms": 7.105958000000101,
+              "filteredPollP95Ms": 17.57541599997785,
+              "unfilteredStatsBytes": 1453301,
+              "unfilteredStatsMs": 52.63625000001048,
+              "unfilteredUpstreamsBytes": 250330,
+              "unfilteredUpstreamsMs": 4.672457999986364,
+              "series": {
+                "total": 315,
+                "route": 0,
+                "upstream": 72,
+                "target": 144,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 123362,
+              "scrapeGzipMaxBytes": 9077,
+              "scrapeMedianBytes": 123064,
+              "scrapeP50Ms": 10.390207999997074,
+              "scrapeP95Ms": 42.94441699999152,
+              "scrapeMaxMs": 60.05500000002212,
+              "scrapeColdMs": 9.985374999996566,
+              "eventLoopMaxMs": 114.098175,
+              "heapMaxBytes": 52916722,
+              "rssMaxBytes": 149483520,
+              "cpuAvgPctOfLimit": 7.632736486486482,
+              "cpuMaxPctOfLimit": 19.36,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 265393,
+              "filteredUpstreamsMaxBytes": 40235,
+              "filteredStatsP95Ms": 42.50395899999421,
+              "filteredUpstreamsP95Ms": 6.619582999992417,
+              "filteredPollP95Ms": 42.50395899999421,
+              "unfilteredStatsBytes": 2679914,
+              "unfilteredStatsMs": 88.35666699998546,
+              "unfilteredUpstreamsBytes": 470979,
+              "unfilteredUpstreamsMs": 12.974749999993946,
+              "series": {
+                "total": 1480,
+                "route": 756,
+                "upstream": 432,
+                "target": 192,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 31938,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 123362,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3471,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9077,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 26.20304200000828,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 42.94441699999152,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 40.108031000000004,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 114.098175,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 8210128,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 7176604,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 110063616,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 149483520,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.5128859060402684,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.632736486486482,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260438,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265393,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37156,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40235,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 17.57541599997785,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 42.50395899999421,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 2,
+          "metrics": {
+            "repeat": 2,
+            "startupMs": 485,
+            "idle": {
+              "scrapes": 23,
+              "scrapeRawMaxBytes": 31810,
+              "scrapeGzipMaxBytes": 3432,
+              "scrapeMedianBytes": 31121,
+              "scrapeP50Ms": 9.157040999998571,
+              "scrapeP95Ms": 16.653333000000003,
+              "scrapeMaxMs": 33.691791999997804,
+              "scrapeColdMs": 16.653333000000003,
+              "eventLoopMaxMs": 56.066047,
+              "heapMaxBytes": 37271064,
+              "rssMaxBytes": 107917312,
+              "cpuAvgPctOfLimit": 0.5928947368421053,
+              "cpuMaxPctOfLimit": 16,
+              "cpuSamples": 57,
+              "filteredStatsMaxBytes": 109569,
+              "filteredUpstreamsMaxBytes": 16422,
+              "filteredStatsP95Ms": 12.038958999997703,
+              "filteredUpstreamsP95Ms": 7.029417000000194,
+              "filteredPollP95Ms": 12.038958999997703,
+              "series": {
+                "total": 315,
+                "route": 0,
+                "upstream": 72,
+                "target": 144,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 123359,
+              "scrapeGzipMaxBytes": 9032,
+              "scrapeMedianBytes": 123069,
+              "scrapeP50Ms": 10.072000000000116,
+              "scrapeP95Ms": 35.44187499998952,
+              "scrapeMaxMs": 72.55141699995147,
+              "scrapeColdMs": 4.91054200000508,
+              "eventLoopMaxMs": 99.811327,
+              "heapMaxBytes": 49280311,
+              "rssMaxBytes": 136663040,
+              "cpuAvgPctOfLimit": 7.75611486486486,
+              "cpuMaxPctOfLimit": 14.39,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 265403,
+              "filteredUpstreamsMaxBytes": 40232,
+              "filteredStatsP95Ms": 40.66995800001314,
+              "filteredUpstreamsP95Ms": 8.498999999981606,
+              "filteredPollP95Ms": 40.66995800001314,
+              "unfilteredStatsBytes": 2679818,
+              "unfilteredStatsMs": 68.72095800001989,
+              "unfilteredUpstreamsBytes": 470913,
+              "unfilteredUpstreamsMs": 13.47316699998919,
+              "series": {
+                "total": 1480,
+                "route": 756,
+                "upstream": 432,
+                "target": 192,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 31810,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 123359,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3432,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9032,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 16.653333000000003,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 35.44187499998952,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 56.066047,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 99.811327,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 6063984,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 3540193,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 107917312,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 136663040,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.5928947368421053,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.75611486486486,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 109569,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265403,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 16422,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40232,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 12.038958999997703,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 40.66995800001314,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": false,
+              "reason": "23 of about 91"
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": false,
+              "reason": "unfiltered sizes missing"
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 3,
+          "metrics": {
+            "repeat": 3,
+            "startupMs": 555,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 31908,
+              "scrapeGzipMaxBytes": 3457,
+              "scrapeMedianBytes": 31800,
+              "scrapeP50Ms": 9.377082999999402,
+              "scrapeP95Ms": 22.11387500001001,
+              "scrapeMaxMs": 109.42808400001377,
+              "scrapeColdMs": 16.688125,
+              "eventLoopMaxMs": 208.928767,
+              "heapMaxBytes": 39399800,
+              "rssMaxBytes": 108036096,
+              "cpuAvgPctOfLimit": 0.462673611111111,
+              "cpuMaxPctOfLimit": 9.15,
+              "cpuSamples": 144,
+              "filteredStatsMaxBytes": 260436,
+              "filteredUpstreamsMaxBytes": 37153,
+              "filteredStatsP95Ms": 26.245415999990655,
+              "filteredUpstreamsP95Ms": 8.895625000004657,
+              "filteredPollP95Ms": 26.245415999990655,
+              "unfilteredStatsBytes": 1453304,
+              "unfilteredStatsMs": 64.12299999999232,
+              "unfilteredUpstreamsBytes": 250297,
+              "unfilteredUpstreamsMs": 12.755375000007916,
+              "series": {
+                "total": 315,
+                "route": 0,
+                "upstream": 72,
+                "target": 144,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 123354,
+              "scrapeGzipMaxBytes": 9236,
+              "scrapeMedianBytes": 123059,
+              "scrapeP50Ms": 9.73079199998756,
+              "scrapeP95Ms": 41.48924999998417,
+              "scrapeMaxMs": 89.30195799999638,
+              "scrapeColdMs": 8.035875000001397,
+              "eventLoopMaxMs": 125.04268700000002,
+              "heapMaxBytes": 51438073,
+              "rssMaxBytes": 147763200,
+              "cpuAvgPctOfLimit": 7.32304054054054,
+              "cpuMaxPctOfLimit": 16.07,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 265449,
+              "filteredUpstreamsMaxBytes": 40222,
+              "filteredStatsP95Ms": 44.331666000012774,
+              "filteredUpstreamsP95Ms": 7.718541000009282,
+              "filteredPollP95Ms": 44.331666000012774,
+              "unfilteredStatsBytes": 2680209,
+              "unfilteredStatsMs": 81.80020800000057,
+              "unfilteredUpstreamsBytes": 470944,
+              "unfilteredUpstreamsMs": 12.862750000000233,
+              "series": {
+                "total": 1480,
+                "route": 756,
+                "upstream": 432,
+                "target": 192,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 31908,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 123354,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 3457,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9236,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 22.11387500001001,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 41.48924999998417,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 208.928767,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 125.04268700000002,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 8192720,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 5697955,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 108036096,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 147763200,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.462673611111111,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.32304054054054,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260436,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265449,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37153,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40222,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 26.245415999990655,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 44.331666000012774,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        }
+      ],
+      "complete": true,
+      "pass": false,
+      "median": {
+        "idle": {
+          "scrapeRawMaxBytes": 31908,
+          "scrapeGzipMaxBytes": 3457,
+          "scrapeMedianBytes": 31800,
+          "scrapeP50Ms": 9.157040999998571,
+          "scrapeP95Ms": 22.11387500001001,
+          "scrapeMaxMs": 40.30883399999584,
+          "scrapeColdMs": 16.688125,
+          "eventLoopMaxMs": 56.066047,
+          "heapMaxBytes": 39399800,
+          "rssMaxBytes": 108036096,
+          "cpuAvgPctOfLimit": 0.5128859060402684,
+          "cpuMaxPctOfLimit": 16,
+          "filteredStatsMaxBytes": 260436,
+          "filteredUpstreamsMaxBytes": 37153,
+          "filteredPollP95Ms": 17.57541599997785,
+          "unfilteredStatsBytes": 1453301,
+          "unfilteredStatsMs": 52.63625000001048,
+          "unfilteredUpstreamsBytes": 250297,
+          "unfilteredUpstreamsMs": 4.672457999986364,
+          "series": {
+            "total": 315,
+            "route": 0,
+            "upstream": 72,
+            "target": 144,
+            "unscoped": 99
+          }
+        },
+        "loaded": {
+          "scrapeRawMaxBytes": 123359,
+          "scrapeGzipMaxBytes": 9077,
+          "scrapeMedianBytes": 123064,
+          "scrapeP50Ms": 10.072000000000116,
+          "scrapeP95Ms": 41.48924999998417,
+          "scrapeMaxMs": 72.55141699995147,
+          "scrapeColdMs": 8.035875000001397,
+          "eventLoopMaxMs": 114.098175,
+          "heapMaxBytes": 51438073,
+          "rssMaxBytes": 147763200,
+          "cpuAvgPctOfLimit": 7.632736486486482,
+          "cpuMaxPctOfLimit": 16.07,
+          "filteredStatsMaxBytes": 265403,
+          "filteredUpstreamsMaxBytes": 40232,
+          "filteredPollP95Ms": 42.50395899999421,
+          "unfilteredStatsBytes": 2679914,
+          "unfilteredStatsMs": 81.80020800000057,
+          "unfilteredUpstreamsBytes": 470944,
+          "unfilteredUpstreamsMs": 12.974749999993946,
+          "series": {
+            "total": 1480,
+            "route": 756,
+            "upstream": 432,
+            "target": 192,
+            "unscoped": 100
+          }
+        },
+        "startupMs": 485
+      }
+    },
+    {
+      "m": 24,
+      "routes": 120,
+      "upstreams": 48,
+      "targets": 96,
+      "repeats": [
+        {
+          "repeat": 1,
+          "metrics": {
+            "repeat": 1,
+            "startupMs": 469,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 49477,
+              "scrapeGzipMaxBytes": 4211,
+              "scrapeMedianBytes": 49450,
+              "scrapeP50Ms": 9.520750000010594,
+              "scrapeP95Ms": 22.923584000003757,
+              "scrapeMaxMs": 32.69358399999328,
+              "scrapeColdMs": 17.915125000000003,
+              "eventLoopMaxMs": 107.741183,
+              "heapMaxBytes": 46447088,
+              "rssMaxBytes": 121450496,
+              "cpuAvgPctOfLimit": 0.47833333333333333,
+              "cpuMaxPctOfLimit": 15.245,
+              "cpuSamples": 150,
+              "filteredStatsMaxBytes": 260436,
+              "filteredUpstreamsMaxBytes": 37155,
+              "filteredStatsP95Ms": 16.817416999998386,
+              "filteredUpstreamsP95Ms": 7.398125000001528,
+              "filteredPollP95Ms": 16.817416999998386,
+              "unfilteredStatsBytes": 2882614,
+              "unfilteredStatsMs": 54.232832999987295,
+              "unfilteredUpstreamsBytes": 500443,
+              "unfilteredUpstreamsMs": 5.69612499998766,
+              "series": {
+                "total": 531,
+                "route": 0,
+                "upstream": 144,
+                "target": 288,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 18,
+              "scrapeRawMaxBytes": 140623,
+              "scrapeGzipMaxBytes": 9571,
+              "scrapeMedianBytes": 140596,
+              "scrapeP50Ms": 10.343666000000667,
+              "scrapeP95Ms": 49.47324999999546,
+              "scrapeMaxMs": 49.47324999999546,
+              "scrapeColdMs": 8.716874999998254,
+              "eventLoopMaxMs": 50.888703,
+              "heapMaxBytes": 54271007,
+              "rssMaxBytes": 148369408,
+              "cpuAvgPctOfLimit": 7.687613636363637,
+              "cpuMaxPctOfLimit": 17.345,
+              "cpuSamples": 44,
+              "filteredStatsMaxBytes": 263157,
+              "filteredUpstreamsMaxBytes": 38851,
+              "filteredStatsP95Ms": 30.56183299999975,
+              "filteredUpstreamsP95Ms": 8.042333000004874,
+              "filteredPollP95Ms": 30.56183299999975,
+              "series": {
+                "total": 1696,
+                "route": 756,
+                "upstream": 504,
+                "target": 336,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 49477,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 140623,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 4211,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9571,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 22.923584000003757,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 49.47324999999546,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 107.741183,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 50.888703,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 15240008,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 8530889,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 121450496,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 148369408,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.47833333333333333,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.687613636363637,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260436,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 263157,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37155,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 38851,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 16.817416999998386,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 30.56183299999975,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "18 of about 140"
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": false,
+              "reason": "unfiltered sizes missing"
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "sent 8979 of 30000, completed 8979"
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "error: 1"
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 2,
+          "metrics": {
+            "repeat": 2,
+            "startupMs": 522,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 49472,
+              "scrapeGzipMaxBytes": 4215,
+              "scrapeMedianBytes": 49444,
+              "scrapeP50Ms": 9.391541999997571,
+              "scrapeP95Ms": 21.25516699999571,
+              "scrapeMaxMs": 91.90545900000143,
+              "scrapeColdMs": 18.283291999999996,
+              "eventLoopMaxMs": 51.216383,
+              "heapMaxBytes": 46562512,
+              "rssMaxBytes": 119066624,
+              "cpuAvgPctOfLimit": 0.5751006711409394,
+              "cpuMaxPctOfLimit": 17.35,
+              "cpuSamples": 149,
+              "filteredStatsMaxBytes": 260445,
+              "filteredUpstreamsMaxBytes": 37156,
+              "filteredStatsP95Ms": 20.694707999995444,
+              "filteredUpstreamsP95Ms": 6.326916000049096,
+              "filteredPollP95Ms": 20.694707999995444,
+              "unfilteredStatsBytes": 2882648,
+              "unfilteredStatsMs": 58.60208399998373,
+              "unfilteredUpstreamsBytes": 500461,
+              "unfilteredUpstreamsMs": 5.581000000005588,
+              "series": {
+                "total": 531,
+                "route": 0,
+                "upstream": 144,
+                "target": 288,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 141016,
+              "scrapeGzipMaxBytes": 9891,
+              "scrapeMedianBytes": 140715,
+              "scrapeP50Ms": 10.091583000001265,
+              "scrapeP95Ms": 33.053083000006154,
+              "scrapeMaxMs": 39.153458999993745,
+              "scrapeColdMs": 10.27966600000218,
+              "eventLoopMaxMs": 94.10969499999999,
+              "heapMaxBytes": 56481389,
+              "rssMaxBytes": 166780928,
+              "cpuAvgPctOfLimit": 8.00402027027027,
+              "cpuMaxPctOfLimit": 20.55,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 265510,
+              "filteredUpstreamsMaxBytes": 40238,
+              "filteredStatsP95Ms": 44.42750000000524,
+              "filteredUpstreamsP95Ms": 7.796207999985199,
+              "filteredPollP95Ms": 44.42750000000524,
+              "unfilteredStatsBytes": 5282897,
+              "unfilteredStatsMs": 117.05837499999325,
+              "unfilteredUpstreamsBytes": 914625,
+              "unfilteredUpstreamsMs": 15.39291699999012,
+              "series": {
+                "total": 1696,
+                "route": 756,
+                "upstream": 504,
+                "target": 336,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 49472,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 141016,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 4215,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9891,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 21.25516699999571,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 33.053083000006154,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 51.216383,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 94.10969499999999,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 15355432,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 10741271,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 119066624,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 166780928,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.5751006711409394,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 8.00402027027027,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260445,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265510,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37156,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40238,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 20.694707999995444,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 44.42750000000524,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 3,
+          "metrics": {
+            "repeat": 3,
+            "startupMs": 473,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 49585,
+              "scrapeGzipMaxBytes": 4213,
+              "scrapeMedianBytes": 49455,
+              "scrapeP50Ms": 5.919959000006202,
+              "scrapeP95Ms": 9.934625000001688,
+              "scrapeMaxMs": 28.44858299999032,
+              "scrapeColdMs": 17.110208,
+              "eventLoopMaxMs": 25.395199,
+              "heapMaxBytes": 50242840,
+              "rssMaxBytes": 123666432,
+              "cpuAvgPctOfLimit": 0.3707046979865771,
+              "cpuMaxPctOfLimit": 10.76,
+              "cpuSamples": 149,
+              "filteredStatsMaxBytes": 260442,
+              "filteredUpstreamsMaxBytes": 37156,
+              "filteredStatsP95Ms": 10.762250000028871,
+              "filteredUpstreamsP95Ms": 4.970874999999069,
+              "filteredPollP95Ms": 10.762250000028871,
+              "unfilteredStatsBytes": 2882639,
+              "unfilteredStatsMs": 44.493665999994846,
+              "unfilteredUpstreamsBytes": 500482,
+              "unfilteredUpstreamsMs": 6.882916000002297,
+              "series": {
+                "total": 531,
+                "route": 0,
+                "upstream": 144,
+                "target": 288,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 141012,
+              "scrapeGzipMaxBytes": 9600,
+              "scrapeMedianBytes": 140714,
+              "scrapeP50Ms": 9.117499999993015,
+              "scrapeP95Ms": 34.11379100003978,
+              "scrapeMaxMs": 36.63854099999298,
+              "scrapeColdMs": 9.083083999998053,
+              "eventLoopMaxMs": 44.793855,
+              "heapMaxBytes": 58160931,
+              "rssMaxBytes": 167776256,
+              "cpuAvgPctOfLimit": 7.363355704697987,
+              "cpuMaxPctOfLimit": 12.175,
+              "cpuSamples": 149,
+              "filteredStatsMaxBytes": 265430,
+              "filteredUpstreamsMaxBytes": 40227,
+              "filteredStatsP95Ms": 38.06270900001982,
+              "filteredUpstreamsP95Ms": 6.324250000005122,
+              "filteredPollP95Ms": 38.06270900001982,
+              "unfilteredStatsBytes": 5282652,
+              "unfilteredStatsMs": 104.14529199997196,
+              "unfilteredUpstreamsBytes": 914708,
+              "unfilteredUpstreamsMs": 18.46129199999268,
+              "series": {
+                "total": 1696,
+                "route": 756,
+                "upstream": 504,
+                "target": 336,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 49585,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 141012,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 4213,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 9600,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 9.934625000001688,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 34.11379100003978,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 25.395199,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 44.793855,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 19035760,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 12420813,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 123666432,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 167776256,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.3707046979865771,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.363355704697987,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260442,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265430,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37156,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40227,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 10.762250000028871,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 38.06270900001982,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        }
+      ],
+      "complete": true,
+      "pass": false,
+      "median": {
+        "idle": {
+          "scrapeRawMaxBytes": 49477,
+          "scrapeGzipMaxBytes": 4213,
+          "scrapeMedianBytes": 49450,
+          "scrapeP50Ms": 9.391541999997571,
+          "scrapeP95Ms": 21.25516699999571,
+          "scrapeMaxMs": 32.69358399999328,
+          "scrapeColdMs": 17.915125000000003,
+          "eventLoopMaxMs": 51.216383,
+          "heapMaxBytes": 46562512,
+          "rssMaxBytes": 121450496,
+          "cpuAvgPctOfLimit": 0.47833333333333333,
+          "cpuMaxPctOfLimit": 15.245,
+          "filteredStatsMaxBytes": 260442,
+          "filteredUpstreamsMaxBytes": 37156,
+          "filteredPollP95Ms": 16.817416999998386,
+          "unfilteredStatsBytes": 2882639,
+          "unfilteredStatsMs": 54.232832999987295,
+          "unfilteredUpstreamsBytes": 500461,
+          "unfilteredUpstreamsMs": 5.69612499998766,
+          "series": {
+            "total": 531,
+            "route": 0,
+            "upstream": 144,
+            "target": 288,
+            "unscoped": 99
+          }
+        },
+        "loaded": {
+          "scrapeRawMaxBytes": 141012,
+          "scrapeGzipMaxBytes": 9600,
+          "scrapeMedianBytes": 140714,
+          "scrapeP50Ms": 10.091583000001265,
+          "scrapeP95Ms": 34.11379100003978,
+          "scrapeMaxMs": 39.153458999993745,
+          "scrapeColdMs": 9.083083999998053,
+          "eventLoopMaxMs": 50.888703,
+          "heapMaxBytes": 56481389,
+          "rssMaxBytes": 166780928,
+          "cpuAvgPctOfLimit": 7.687613636363637,
+          "cpuMaxPctOfLimit": 17.345,
+          "filteredStatsMaxBytes": 265430,
+          "filteredUpstreamsMaxBytes": 40227,
+          "filteredPollP95Ms": 38.06270900001982,
+          "unfilteredStatsBytes": 5282652,
+          "unfilteredStatsMs": 104.14529199997196,
+          "unfilteredUpstreamsBytes": 914625,
+          "unfilteredUpstreamsMs": 15.39291699999012,
+          "series": {
+            "total": 1696,
+            "route": 756,
+            "upstream": 504,
+            "target": 336,
+            "unscoped": 100
+          }
+        },
+        "startupMs": 473
+      }
+    },
+    {
+      "m": 48,
+      "routes": 240,
+      "upstreams": 96,
+      "targets": 192,
+      "repeats": [
+        {
+          "repeat": 1,
+          "metrics": {
+            "repeat": 1,
+            "startupMs": 455,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 84772,
+              "scrapeGzipMaxBytes": 5682,
+              "scrapeMedianBytes": 84744,
+              "scrapeP50Ms": 9.798041999994894,
+              "scrapeP95Ms": 13.65062499998021,
+              "scrapeMaxMs": 20.52375,
+              "scrapeColdMs": 20.52375,
+              "eventLoopMaxMs": 22.691838999999998,
+              "heapMaxBytes": 67341128,
+              "rssMaxBytes": 144007168,
+              "cpuAvgPctOfLimit": 0.5019000000000001,
+              "cpuMaxPctOfLimit": 13.735,
+              "cpuSamples": 150,
+              "filteredStatsMaxBytes": 260441,
+              "filteredUpstreamsMaxBytes": 37157,
+              "filteredStatsP95Ms": 11.713665999999648,
+              "filteredUpstreamsP95Ms": 5.835459000008996,
+              "filteredPollP95Ms": 11.713665999999648,
+              "unfilteredStatsBytes": 5741298,
+              "unfilteredStatsMs": 72.52141600000323,
+              "unfilteredUpstreamsBytes": 1000745,
+              "unfilteredUpstreamsMs": 10.2024579999852,
+              "series": {
+                "total": 963,
+                "route": 0,
+                "upstream": 288,
+                "target": 576,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 176298,
+              "scrapeGzipMaxBytes": 11024,
+              "scrapeMedianBytes": 176006,
+              "scrapeP50Ms": 10.969333999993978,
+              "scrapeP95Ms": 38.205666000023484,
+              "scrapeMaxMs": 42.084250000014435,
+              "scrapeColdMs": 8.522541999998793,
+              "eventLoopMaxMs": 66.813951,
+              "heapMaxBytes": 68293225,
+              "rssMaxBytes": 198737920,
+              "cpuAvgPctOfLimit": 7.228141891891891,
+              "cpuMaxPctOfLimit": 12.78,
+              "cpuSamples": 148,
+              "filteredStatsMaxBytes": 265458,
+              "filteredUpstreamsMaxBytes": 40234,
+              "filteredStatsP95Ms": 39.06095900002401,
+              "filteredUpstreamsP95Ms": 7.10316700002295,
+              "filteredPollP95Ms": 39.06095900002401,
+              "unfilteredStatsBytes": 10488531,
+              "unfilteredStatsMs": 135.21033299999544,
+              "unfilteredUpstreamsBytes": 1802121,
+              "unfilteredUpstreamsMs": 18.864292000012938,
+              "series": {
+                "total": 2128,
+                "route": 756,
+                "upstream": 648,
+                "target": 624,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 84772,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 176298,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 5682,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 11024,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 13.65062499998021,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 38.205666000023484,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 22.691838999999998,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 66.813951,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 36134048,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 22553107,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 144007168,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 198737920,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.5019000000000001,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 7.228141891891891,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260441,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 265458,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37157,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 40234,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 11.713665999999648,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 39.06095900002401,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 2,
+          "metrics": {
+            "repeat": 2,
+            "startupMs": 468,
+            "idle": {
+              "scrapes": 60,
+              "scrapeRawMaxBytes": 84769,
+              "scrapeGzipMaxBytes": 5686,
+              "scrapeMedianBytes": 84739,
+              "scrapeP50Ms": 10.013208999997005,
+              "scrapeP95Ms": 14.95966700000281,
+              "scrapeMaxMs": 21.13274999999703,
+              "scrapeColdMs": 17.300832999999997,
+              "eventLoopMaxMs": 44.695551,
+              "heapMaxBytes": 66862576,
+              "rssMaxBytes": 142491648,
+              "cpuAvgPctOfLimit": 0.4313087248322148,
+              "cpuMaxPctOfLimit": 12.28,
+              "cpuSamples": 149,
+              "filteredStatsMaxBytes": 260441,
+              "filteredUpstreamsMaxBytes": 37157,
+              "filteredStatsP95Ms": 10.396208999998635,
+              "filteredUpstreamsP95Ms": 6.204375000001164,
+              "filteredPollP95Ms": 10.396208999998635,
+              "unfilteredStatsBytes": 5741300,
+              "unfilteredStatsMs": 73.69783400002052,
+              "unfilteredUpstreamsBytes": 1000759,
+              "unfilteredUpstreamsMs": 11.18508299998939,
+              "series": {
+                "total": 963,
+                "route": 0,
+                "upstream": 288,
+                "target": 576,
+                "unscoped": 99
+              }
+            },
+            "loaded": {
+              "scrapes": 18,
+              "scrapeRawMaxBytes": 175909,
+              "scrapeGzipMaxBytes": 10955,
+              "scrapeMedianBytes": 175886,
+              "scrapeP50Ms": 11.070749999998952,
+              "scrapeP95Ms": 27.798458000004757,
+              "scrapeMaxMs": 27.798458000004757,
+              "scrapeColdMs": 20.406083000001672,
+              "eventLoopMaxMs": 30.146559,
+              "heapMaxBytes": 69636143,
+              "rssMaxBytes": 161665024,
+              "cpuAvgPctOfLimit": 6.930833333333335,
+              "cpuMaxPctOfLimit": 11.615,
+              "cpuSamples": 42,
+              "filteredStatsMaxBytes": 263121,
+              "filteredUpstreamsMaxBytes": 38835,
+              "filteredStatsP95Ms": 24.997416999998677,
+              "filteredUpstreamsP95Ms": 8.093207999998413,
+              "filteredPollP95Ms": 24.997416999998677,
+              "series": {
+                "total": 2128,
+                "route": 756,
+                "upstream": 648,
+                "target": 624,
+                "unscoped": 100
+              }
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 84769,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 175909,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 5686,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 10955,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 14.95966700000281,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "observed": 27.798458000004757,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 44.695551,
+              "pass": false,
+              "withinBudget": true
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 30.146559,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 35655496,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 23896025,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 142491648,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 161665024,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 0.4313087248322148,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "observed": 6.930833333333335,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 260441,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 263121,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 37157,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 38835,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 10.396208999998635,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 24.997416999998677,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "18 of about 62"
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": false,
+              "reason": "unfiltered sizes missing"
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "sent 8602 of 30000, completed 8602"
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        },
+        {
+          "repeat": 3,
+          "metrics": {
+            "repeat": 3,
+            "startupMs": 1509,
+            "idle": {
+              "scrapes": 1,
+              "scrapeRawMaxBytes": 83414,
+              "scrapeGzipMaxBytes": 5528,
+              "scrapeMedianBytes": 83414,
+              "scrapeP50Ms": 60.31591700000001,
+              "scrapeP95Ms": 60.31591700000001,
+              "scrapeMaxMs": 60.31591700000001,
+              "scrapeColdMs": 60.31591700000001,
+              "heapMaxBytes": 56291088,
+              "rssMaxBytes": 128790528,
+              "cpuAvgPctOfLimit": 6.7875,
+              "cpuMaxPctOfLimit": 12.155,
+              "cpuSamples": 2,
+              "filteredStatsMaxBytes": 17345,
+              "filteredUpstreamsMaxBytes": 3742,
+              "filteredStatsP95Ms": 31.972375,
+              "filteredUpstreamsP95Ms": 5.027292000000017,
+              "filteredPollP95Ms": 31.972375,
+              "series": {
+                "total": 945,
+                "route": 0,
+                "upstream": 288,
+                "target": 576,
+                "unscoped": 81
+              }
+            },
+            "loaded": {
+              "scrapes": 0,
+              "cpuSamples": 0
+            }
+          },
+          "checks": [
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 8388608,
+              "observed": 83414,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-raw",
+              "label": "scrape size (raw, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 8388608,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 1048576,
+              "observed": 5528,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-gzip",
+              "label": "scrape size (gzip, max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 1048576,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "scrape-p95-idle",
+              "label": "scrape time p95 (idle)",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 250,
+              "observed": 60.31591700000001,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "scrape-p95-loaded",
+              "label": "scrape time p95 (loaded)",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 500,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "event-loop-stall",
+              "label": "max event-loop stall in a scrape interval",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 67108864,
+              "observed": 25084008,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "heap-growth",
+              "label": "heap growth vs the M = 1 control",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 67108864,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 268435456,
+              "observed": 128790528,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "rss",
+              "label": "gateway RSS (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 268435456,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "cpu-idle",
+              "label": "CPU average (idle, % of the 2-CPU limit)",
+              "phase": "idle",
+              "unit": "%",
+              "budget": 5,
+              "observed": 6.7875,
+              "pass": false,
+              "withinBudget": false
+            },
+            {
+              "id": "cpu-loaded",
+              "label": "CPU average (loaded, % of the 2-CPU limit)",
+              "phase": "loaded",
+              "unit": "%",
+              "budget": 60,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 65536,
+              "observed": 17345,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-stats",
+              "label": "filtered stats response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 65536,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "idle",
+              "unit": "bytes",
+              "budget": 16384,
+              "observed": 3742,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-upstreams",
+              "label": "filtered upstreams response (max)",
+              "phase": "loaded",
+              "unit": "bytes",
+              "budget": 16384,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "idle",
+              "unit": "ms",
+              "budget": 50,
+              "observed": 31.972375,
+              "pass": true,
+              "withinBudget": true
+            },
+            {
+              "id": "filtered-poll-p95",
+              "label": "filtered poll time p95",
+              "phase": "loaded",
+              "unit": "ms",
+              "budget": 50,
+              "pass": false,
+              "reason": "missing data"
+            },
+            {
+              "id": "phases",
+              "label": "phase timestamps recorded",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "scrapes-idle",
+              "label": "idle scrapes collected (>= half of those expected, >= 2)",
+              "phase": "idle",
+              "unit": "",
+              "pass": false,
+              "reason": "1 of about 65"
+            },
+            {
+              "id": "scrapes-loaded",
+              "label": "loaded scrapes collected (>= half of those expected, >= 2)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "0 of about 64"
+            },
+            {
+              "id": "responses-ok",
+              "label": "every scrape and poll answered 200",
+              "phase": "repeat",
+              "unit": "",
+              "pass": true
+            },
+            {
+              "id": "docker-idle",
+              "label": "docker stats sampled (idle, >= 3)",
+              "phase": "idle",
+              "unit": "",
+              "pass": false,
+              "reason": "2 samples"
+            },
+            {
+              "id": "docker-loaded",
+              "label": "docker stats sampled (loaded, >= 3)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "0 samples"
+            },
+            {
+              "id": "unfiltered",
+              "label": "unfiltered stats and upstreams fetched once per phase",
+              "phase": "repeat",
+              "unit": "",
+              "pass": false,
+              "reason": "unfiltered sizes missing"
+            },
+            {
+              "id": "load-delivered",
+              "label": "workload delivered >= 95 % of the offered requests",
+              "phase": "loaded",
+              "unit": "",
+              "pass": false,
+              "reason": "sent 0 of 30000, completed 0"
+            },
+            {
+              "id": "load-clean",
+              "label": "workload saw only 200 and 429 (no 5xx, errors or auth failures)",
+              "phase": "loaded",
+              "unit": "",
+              "pass": true
+            }
+          ],
+          "pass": false
+        }
+      ],
+      "complete": true,
+      "pass": false,
+      "median": {
+        "idle": {
+          "scrapeRawMaxBytes": 84769,
+          "scrapeGzipMaxBytes": 5682,
+          "scrapeMedianBytes": 84739,
+          "scrapeP50Ms": 10.013208999997005,
+          "scrapeP95Ms": 14.95966700000281,
+          "scrapeMaxMs": 21.13274999999703,
+          "scrapeColdMs": 20.52375,
+          "eventLoopMaxMs": 22.691838999999998,
+          "heapMaxBytes": 66862576,
+          "rssMaxBytes": 142491648,
+          "cpuAvgPctOfLimit": 0.5019000000000001,
+          "cpuMaxPctOfLimit": 12.28,
+          "filteredStatsMaxBytes": 260441,
+          "filteredUpstreamsMaxBytes": 37157,
+          "filteredPollP95Ms": 11.713665999999648,
+          "unfilteredStatsBytes": 5741298,
+          "unfilteredStatsMs": 72.52141600000323,
+          "unfilteredUpstreamsBytes": 1000745,
+          "unfilteredUpstreamsMs": 10.2024579999852,
+          "series": {
+            "total": 945,
+            "route": 0,
+            "upstream": 288,
+            "target": 576,
+            "unscoped": 81
+          }
+        },
+        "loaded": {
+          "scrapeRawMaxBytes": 175909,
+          "scrapeGzipMaxBytes": 10955,
+          "scrapeMedianBytes": 175886,
+          "scrapeP50Ms": 10.969333999993978,
+          "scrapeP95Ms": 27.798458000004757,
+          "scrapeMaxMs": 27.798458000004757,
+          "scrapeColdMs": 8.522541999998793,
+          "eventLoopMaxMs": 30.146559,
+          "heapMaxBytes": 68293225,
+          "rssMaxBytes": 161665024,
+          "cpuAvgPctOfLimit": 6.930833333333335,
+          "cpuMaxPctOfLimit": 11.615,
+          "filteredStatsMaxBytes": 263121,
+          "filteredUpstreamsMaxBytes": 38835,
+          "filteredPollP95Ms": 24.997416999998677,
+          "unfilteredStatsBytes": 10488531,
+          "unfilteredStatsMs": 135.21033299999544,
+          "unfilteredUpstreamsBytes": 1802121,
+          "unfilteredUpstreamsMs": 18.864292000012938
+        },
+        "startupMs": 468
+      }
+    }
+  ]
+}

@@ -67,7 +67,19 @@ export function upstreamsOf(
     upstreams: [
       {
         id: 'orders-service',
-        baseUrl: 'http://orders-mock:4001',
+        loadBalancing: 'round-robin',
+        activeHealthCheck: false,
+        targets: [
+          {
+            id: 't0',
+            url: 'http://orders-mock:4001',
+            state: 'healthy',
+            inFlight: 0,
+            consecutiveFailures: 0,
+            ejections: 0,
+            ejectedRemainingMs: null,
+          },
+        ],
         breaker: {
           ...breaker,
           halfOpenInFlight: 0,

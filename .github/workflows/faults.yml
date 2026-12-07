@@ -1,0 +1,43 @@
+# Fault-recovery suite behind Toxiproxy (ADR-0052): opt-in only, never on push or pull request.
+# The gates are on correctness and generous recovery bounds; the measured recovery times are in the uploaded raw file
+# and are labelled "CI runner" if quoted anywhere.
+name: Faults
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: faults
+  cancel-in-progress: false
+
+jobs:
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FAULTS_KEEP_STACK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.4.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: T1-T5 (Toxiproxy)
+        run: pnpm test:faults
+      - name: Raw measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faults-${{ github.run_id }}
+          path: |
+            benchmarks/reports/raw/faults-*.json
+            test-results/faults.json
+          retention-days: 30
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -p pulsegate-faults -f docker-compose.faults.yml logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose -p pulsegate-faults -f docker-compose.faults.yml down -v

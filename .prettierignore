@@ -5,3 +5,5 @@ pnpm-lock.yaml
 **/*.md
 # Generated benchmark reports: kept exactly as scripts/bench-report.ts wrote them (ADR-0046)
 benchmarks/reports/
+# Agent scratch worktrees
+.claude/worktrees/

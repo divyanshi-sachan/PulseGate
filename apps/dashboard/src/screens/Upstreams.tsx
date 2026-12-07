@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { usePoll } from '../api/use-poll.ts';
 import { Kpi } from '../app/Kpi.tsx';
 import { ScreenFrame } from '../app/ScreenFrame.tsx';
-import { BreakerBadge } from '../charts/StatusBadge.tsx';
+import { Badge, BreakerBadge } from '../charts/StatusBadge.tsx';
 import { TimeSeriesChart } from '../charts/TimeSeriesChart.tsx';
 import { LATENCY_SERIES, latencyPoints, upstreamFailurePoints } from '../data/chart-data.ts';
 import { formatCount, formatMs, formatPercent } from '../data/format.ts';
@@ -11,6 +11,10 @@ import type { ScreenProps } from './types.ts';
 const FAILURE_SERIES = [
   { key: 'failureRate', label: 'Failed attempts', className: 'pg-series--danger' },
 ] as const;
+
+const TARGET_TONES = { healthy: 'success', probing: 'warning', ejected: 'danger' } as const;
+// Text as well as colour: state is never shown by colour alone.
+const TARGET_TEXT = { healthy: '● Healthy', probing: '◐ Probing', ejected: '○ Ejected' } as const;
 
 /** Upstreams (plan §6): breaker state badges, attempt failure rate and attempt latency trends. */
 export default function Upstreams({ api, onUnauthorized }: ScreenProps) {
@@ -35,7 +39,42 @@ export default function Upstreams({ api, onUnauthorized }: ScreenProps) {
                     {u.id}
                   </h2>
                   <BreakerBadge state={u.breaker.state} testId={`breaker-${u.id}`} />
-                  <span className="pg-subtle pg-mono">{u.baseUrl}</span>
+                  <span className="pg-subtle">
+                    {String(u.targets.length)} {u.targets.length === 1 ? 'target' : 'targets'},{' '}
+                    {u.loadBalancing}
+                    {u.activeHealthCheck ? ', active health checks' : ''}
+                  </span>
+                </div>
+                <div className="pg-table-wrap">
+                  <table className="pg-table" data-testid={`targets-${u.id}`}>
+                    <caption className="pg-visually-hidden">Targets of {u.id}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Target</th>
+                        <th scope="col">URL</th>
+                        <th scope="col">State</th>
+                        <th scope="col">In flight</th>
+                        <th scope="col">Ejections</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {u.targets.map((t) => (
+                        <tr key={t.id} data-testid={`target-${u.id}-${t.id}`} data-state={t.state}>
+                          <th scope="row" className="pg-mono">
+                            {t.id}
+                          </th>
+                          <td className="pg-mono">{t.url}</td>
+                          <td>
+                            <Badge tone={TARGET_TONES[t.state]}>{TARGET_TEXT[t.state]}</Badge>
+                            {t.ejectedRemainingMs !== null &&
+                              ` for ${formatMs(t.ejectedRemainingMs)} more`}
+                          </td>
+                          <td>{formatCount(t.inFlight)}</td>
+                          <td>{formatCount(t.ejections)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
                 <dl className="pg-kpis">
                   <Kpi

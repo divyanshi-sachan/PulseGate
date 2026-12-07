@@ -48,7 +48,7 @@ export const routeCountersSchema = z.strictObject({
   codes: codesSchema,
   rl: z.strictObject({ allowed: count, rejected: count, degraded: count }),
   rlUnavailable: count,
-  cache: z.strictObject({ hit: count, miss: count, bypass: count }),
+  cache: z.strictObject({ hit: count, miss: count, bypass: count, coalesced: count }),
   store: z.strictObject({ stored: count, notStorable: count, tooLarge: count }),
   attempts: attemptsSchema,
   retries: count,
@@ -63,6 +63,8 @@ export const routeRatesSchema = z.strictObject({
   rateLimitRejectionRate: rate,
   rateLimiterUnavailableRate: rate,
   cacheHitRatio: rate,
+  /** Requests that waited for another request's in-flight fill, among all lookups (ADR-0050). */
+  cacheCoalescedRate: rate,
   cacheBypassRate: rate,
   cacheStoreRate: rate,
   upstreamFailureRate: rate,
@@ -129,12 +131,26 @@ export const breakerSchema = z.strictObject({
   }),
 });
 
+/** One replica of an upstream (ADR-0051). `url` is the validated base URL from config: no credentials or query. */
+export const targetSchema = z.strictObject({
+  id: z.string().min(1).max(16),
+  url: z.string(),
+  state: z.enum(['healthy', 'ejected', 'probing']),
+  inFlight: count,
+  consecutiveFailures: count,
+  ejections: count,
+  /** Milliseconds until the ejection ends and a probe may be admitted; null unless ejected. */
+  ejectedRemainingMs: count.nullable(),
+});
+
 export const upstreamsResponseSchema = z.strictObject({
   ...envelopeSchema.shape,
   upstreams: z.array(
     z.strictObject({
       id: routeId,
-      baseUrl: z.string(),
+      loadBalancing: z.enum(['round-robin', 'least-connections']),
+      activeHealthCheck: z.boolean(),
+      targets: z.array(targetSchema).min(1).max(32),
       breaker: breakerSchema,
       series: upstreamSeriesSchema,
     }),
@@ -217,6 +233,7 @@ export type Percentile = z.infer<typeof percentileSchema>;
 export type Latency = z.infer<typeof latencySchema>;
 export type RouteCounters = z.infer<typeof routeCountersSchema>;
 export type RouteRates = z.infer<typeof routeRatesSchema>;
+export type Target = z.infer<typeof targetSchema>;
 export type UpstreamCounters = z.infer<typeof upstreamCountersSchema>;
 export type UpstreamRates = z.infer<typeof upstreamRatesSchema>;
 export type RouteSeries = z.infer<typeof routeSeriesSchema>;

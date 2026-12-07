@@ -9,6 +9,7 @@ export {
   type CircuitBreakerOptions,
   type CircuitBreakerSettings,
 } from './circuit-breaker.ts';
+export { HealthChecker, type HealthCheckerOptions } from './health-checker.ts';
 export { backoffDelayMs, isRetryEligible, RETRYABLE_METHODS, type RetrySettings } from './retry.ts';
 export {
   TargetSet,

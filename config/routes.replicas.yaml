@@ -1,0 +1,37 @@
+# Failover test (ADR-0051, scripts/failover.sh): one upstream with three mock replicas.
+# Not an example to copy; see routes.example.yaml for that.
+admin:
+  host: '0.0.0.0'
+  port: 9090
+
+upstreams:
+  - id: orders-service
+    targets:
+      - 'http://replica-1:4001'
+      - 'http://replica-2:4001'
+      - 'http://replica-3:4001'
+    loadBalancing: round-robin
+    outlierEjection:
+      consecutiveFailures: 3
+      ejectionMs: 30000
+    healthCheck:
+      path: '/healthz'
+      intervalMs: 1000
+      timeoutMs: 500
+      unhealthyThreshold: 2
+      healthyThreshold: 2
+    circuitBreaker:
+      failureThreshold: 50 # the service breaker must not decide this test; one dead replica is the target's job
+
+routes:
+  - id: orders
+    pathPrefix: '/orders'
+    methods: ['GET']
+    upstreamId: orders-service
+    auth: { required: false }
+    rateLimit: { capacity: 100000, refillRatePerSecond: 100000 }
+    timeoutMs: 3000
+    retries:
+      maxAttempts: 3
+      baseDelayMs: 5
+      maxDelayMs: 50

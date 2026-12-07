@@ -27,3 +27,26 @@ routes:
     upstreamId: orders-service
     auth: { required: false }
     rateLimit: { capacity: 10000000, refillRatePerSecond: 10000000 }
+
+  # Token leasing (ADR-0053), 2 instances. Shared: the K8 policy (C = 20, rho = 4/s) with small leases, so the cost of
+  # leasing (tokens held by an instance) is visible against the derived interval. Plain: no limiting in practice, to
+  # count Redis script calls per request with and without leases.
+  - id: bench-lease-shared
+    pathPrefix: '/bench/leaseshared'
+    methods: ['GET']
+    upstreamId: orders-service
+    auth: { required: false }
+    rateLimit:
+      capacity: 20
+      refillRatePerSecond: 4
+      lease: { size: 2, ttlMs: 200 }
+
+  - id: bench-lease-plain
+    pathPrefix: '/bench/leaseplain'
+    methods: ['GET']
+    upstreamId: orders-service
+    auth: { required: false }
+    rateLimit:
+      capacity: 10000000
+      refillRatePerSecond: 10000000
+      lease: { size: 20, ttlMs: 200 }

@@ -98,6 +98,14 @@ const meta = {
       .split('\n')
       .filter((l) => l.trim() !== '').length,
   },
+  /** Where the run happened: marks Linux runner reports (ADR-0055). */
+  runner: {
+    type: process.env['BENCH_RUNNER'] ?? 'local',
+    os: process.platform,
+    repeat: Number(process.env['BENCH_REPEAT'] ?? 1),
+  },
+  /** The gateway under test deduplicates concurrent cache misses (ADR-0050); the Q13 gates depend on it. */
+  requestDeduplication: true,
   workloadHashes: hashes,
   redisLimiter: {
     commandTimeoutMs: redisConfig.redis.commandTimeoutMs,

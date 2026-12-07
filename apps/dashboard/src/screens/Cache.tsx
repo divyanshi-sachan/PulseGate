@@ -93,8 +93,14 @@ export default function Cache({ api, onUnauthorized }: ScreenProps) {
                     <Kpi
                       label="Hit ratio"
                       value={formatPercent(rates.cacheHitRatio)}
-                      note={`${formatCount(counters.cache.hit)} of ${formatCount(counters.cache.hit + counters.cache.miss)} lookups`}
+                      note={`${formatCount(counters.cache.hit)} of ${formatCount(counters.cache.hit + counters.cache.miss + counters.cache.coalesced)} lookups`}
                       testId={`cache-hit-ratio-${r.id}`}
+                    />
+                    <Kpi
+                      label="Coalesced"
+                      value={formatPercent(rates.cacheCoalescedRate)}
+                      note={`${formatCount(counters.cache.coalesced)} requests shared another request's upstream call`}
+                      testId={`cache-coalesced-rate-${r.id}`}
                     />
                     <Kpi
                       label="Bypassed"

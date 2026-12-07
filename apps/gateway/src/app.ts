@@ -8,10 +8,12 @@ import {
   type GatewayConfig,
 } from '@pulsegate/config';
 import {
+  LeasingLimiter,
   LocalTokenBucketLimiter,
   RateLimiterUnavailableError,
   RedisTokenBucketLimiter,
   ResilientRateLimiter,
+  type LeaseEvent,
   type RateLimiter,
 } from '@pulsegate/rate-limiter';
 import { Redis } from 'ioredis';
@@ -56,9 +58,22 @@ import { UpstreamRegistry } from './proxy/upstream-registry.ts';
 import { parseRedisUrl } from './redis/redis-url.ts';
 import { singleFlight } from './redis/single-flight.ts';
 import { parseRequestTarget } from './routing/request-target.ts';
+import {
+  formatTraceparent,
+  OtlpHttpExporter,
+  parseTraceparent,
+  sanitizeTracestate,
+  Tracer,
+  type Span,
+  type SpanExporter,
+} from './tracing/index.ts';
 import { MethodNotAllowedError, RouteRegistry } from './routing/route-registry.ts';
 
 export interface GatewayOptions {
+  /** OTLP/HTTP base URL from OTEL_EXPORTER_OTLP_ENDPOINT; setting it enables tracing (ADR-0054). */
+  otlpEndpoint?: string;
+  /** Span exporter override (tests); setting it enables tracing. */
+  spanExporter?: SpanExporter;
   /** Fastify logger setting; defaults to pino at LOG_LEVEL (or "info"). */
   logger?: FastifyServerOptions['logger'];
   /** Validated clients file; required when any route has auth.required (ADR-0031). */
@@ -100,6 +115,8 @@ export interface Gateway {
   readonly metrics: GatewayMetrics;
   /** Cache fills in flight and waiters on them, for gauges and tests (ADR-0050). */
   readonly coalescing: { stats(): { pendingKeys: number; waiters: number } };
+  /** The tracer, present only when tracing is enabled (ADR-0054). */
+  readonly tracer: Tracer | undefined;
   /** Admin listener (ADR-0020), only when an admin token is configured. */
   readonly admin: FastifyInstance | undefined;
   /** Every route registered on the admin listener, for the auth-bypass test (plan §5). */
@@ -113,6 +130,8 @@ export interface Gateway {
    * requests drain for up to `server.shutdownTimeoutMs`, then remaining connections and upstream calls
    * are force-closed. Idempotent: repeated calls return the same promise.
    */
+  /** Starts the active health checks (`start()` does this; idempotent, for tests that listen directly). */
+  startHealthChecks(): void;
   close(): Promise<ShutdownResult>;
 }
 
@@ -152,12 +171,17 @@ interface RequestOutcome {
   coalescedWith?: string;
   /** What happened to a miss's response: stored | not_storable | too_large. */
   cacheStore?: 'stored' | 'not_storable' | 'too_large';
+  /** The server span; present only when tracing is on (ADR-0054). */
+  span?: Span;
+  /** A client X-Request-ID that was not adopted as the request ID (bounded, printable ASCII). */
+  clientRequestId?: string;
   /** Request metrics are recorded exactly once (completion or abort). */
   metricsRecorded?: boolean;
 }
 
 /** How often full buckets are swept from the local limiter (ADR-0032). */
 const SWEEP_INTERVAL_MS = 60_000;
+const LEASE_SWEEP_INTERVAL_MS = 1000;
 
 function sendError(reply: FastifyReply, error: GatewayError, requestId: string): FastifyReply {
   if (error instanceof MethodNotAllowedError) void reply.header('allow', error.allow);
@@ -210,7 +234,25 @@ function rejectSocket(
   );
 }
 
-function baseOptions(options: GatewayOptions): FastifyServerOptions {
+const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
+
+/** The request ID: a client's X-Request-ID only when server.acceptRequestId is on and it matches the pattern (ADR-0054). */
+export function requestIdFor(
+  header: string | string[] | undefined,
+  accept: boolean,
+  generate: () => string = newRequestId,
+): string {
+  return accept && typeof header === 'string' && ACCEPTED_REQUEST_ID.test(header)
+    ? header
+    : generate();
+}
+
+function optionalTracestate(value: string | string[] | undefined): { tracestate?: string } {
+  const tracestate = sanitizeTracestate(value);
+  return tracestate === undefined ? {} : { tracestate };
+}
+
+function baseOptions(options: GatewayOptions, acceptRequestId = false): FastifyServerOptions {
   return {
     logger: options.logger ?? { level: process.env['LOG_LEVEL'] ?? 'info' },
     // The onResponse hook writes one redacted line per request instead of Fastify's default logs.
@@ -219,7 +261,7 @@ function baseOptions(options: GatewayOptions): FastifyServerOptions {
       requestIdLogLabel: 'requestId',
     }),
     requestIdHeader: false,
-    genReqId: newRequestId,
+    genReqId: (request) => requestIdFor(request.headers['x-request-id'], acceptRequestId),
     trustProxy: false,
     return503OnClosing: true,
   };
@@ -236,6 +278,7 @@ function buildPublicServer(
   cacheNow: () => number,
   metrics: GatewayMetrics,
   stats: StatsWindow | undefined,
+  tracer: Tracer | undefined,
 ) {
   const limiterMode = config.rateLimit.mode;
   const upstreamOf = new Map(config.routes.map((route) => [route.id, route.upstreamId]));
@@ -261,7 +304,7 @@ function buildPublicServer(
   const outcomes = new WeakMap<FastifyRequest, RequestOutcome>();
 
   const app = fastify({
-    ...baseOptions(options),
+    ...baseOptions(options, config.server.acceptRequestId),
     // Malformed HTTP that Node's parser rejects never reaches a route; answer in the normalized shape
     // (ADR-0011) instead of Fastify's default body.
     clientErrorHandler: (error, socket) => {
@@ -291,6 +334,23 @@ function buildPublicServer(
   const handle = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const outcome: RequestOutcome = {};
     outcomes.set(request, outcome);
+    const clientRequestId = request.headers['x-request-id'];
+    if (typeof clientRequestId === 'string' && clientRequestId !== request.id) {
+      // Not adopted (acceptRequestId off, or not matching the pattern): logged, bounded, never trusted.
+      outcome.clientRequestId = /^[\x20-\x7e]*$/.test(clientRequestId)
+        ? clientRequestId.slice(0, 64)
+        : '(non-printable)';
+    }
+    // Server span: a child of a valid inbound traceparent, else a new trace (ADR-0054).
+    const span = tracer?.startSpan(
+      'gateway.request',
+      'server',
+      parseTraceparent(request.headers['traceparent']),
+    );
+    if (span !== undefined) {
+      outcome.span = span;
+      void reply.header('traceparent', formatTraceparent(span.context));
+    }
     const startedAtMs = performance.now();
     /** True once this request waited on another's fill: its deadline then counts from `startedAtMs` (ADR-0050). */
     let waitedOnFill = false;
@@ -326,9 +386,17 @@ function buildPublicServer(
       const subject =
         identity === undefined ? `ip:${address.clientIp}` : `client:${identity.clientId}`;
       let decision;
+      const rlSpan =
+        span === undefined
+          ? undefined
+          : tracer?.startSpan('gateway.rate_limit', 'internal', span.context);
+      rlSpan?.setAttribute('pulsegate.route', match.route.id);
       try {
         decision = await limiter.consume(`${match.route.id}:${subject}`, match.route.rateLimit);
+        rlSpan?.setAttribute('rate_limit.allowed', decision.allowed);
+        rlSpan?.end('ok');
       } catch (error) {
+        rlSpan?.end('error');
         if (!(error instanceof RateLimiterUnavailableError)) throw error;
         // Fail-closed: the shared limiter can't decide (ADR-0034).
         metrics.rateLimiterUnavailable(match.route.id);
@@ -364,6 +432,15 @@ function buildPublicServer(
       // Response cache, after auth and rate limiting, before the breaker (ADR-0010, ADR-0036).
       const routeCache = match.route.cache.enabled ? match.route.cache : undefined;
       let capture: BodyCapture | undefined;
+      const cacheSpan =
+        routeCache === undefined || span === undefined
+          ? undefined
+          : tracer?.startSpan('gateway.cache', 'internal', span.context);
+      const setCache = (result: 'hit' | 'miss' | 'bypass' | 'coalesced'): void => {
+        outcome.cacheStatus = result;
+        cacheSpan?.setAttribute('cache.result', result);
+        cacheSpan?.end('ok');
+      };
       if (routeCache !== undefined) {
         const method = request.raw.method ?? 'GET';
         const bypass = requestBypassReason(
@@ -402,7 +479,7 @@ function buildPublicServer(
           for (;;) {
             const hit = await cache.get(key);
             if (hit !== undefined) {
-              outcome.cacheStatus = 'hit';
+              setCache('hit');
               metrics.cacheLookup(routeId, 'hit');
               stats?.recordCacheLookup(routeId, 'hit');
               return await serveCached(hit, 'HIT');
@@ -437,9 +514,10 @@ function buildPublicServer(
               AbortSignal.any([client.signal, AbortSignal.timeout(Math.ceil(remainingMs))]),
             );
             if (result.stored) {
-              outcome.cacheStatus = 'coalesced';
+              setCache('coalesced');
               if (joined.leader !== undefined) outcome.coalescedWith = joined.leader;
               metrics.cacheLookup(routeId, 'coalesced');
+              stats?.recordCacheLookup(routeId, 'coalesced');
               return await serveCached(result.entry, 'COALESCED');
             }
             if (result.reason === 'cancelled') {
@@ -454,7 +532,7 @@ function buildPublicServer(
             }
             metrics.cacheCoalesceFallback(routeId, 'handoff');
           }
-          outcome.cacheStatus = 'miss';
+          setCache('miss');
           metrics.cacheLookup(match.route.id, 'miss');
           stats?.recordCacheLookup(match.route.id, 'miss');
           capture = {
@@ -503,7 +581,7 @@ function buildPublicServer(
             },
           };
         } else {
-          outcome.cacheStatus = 'bypass';
+          setCache('bypass');
           metrics.cacheLookup(match.route.id, 'bypass');
           stats?.recordCacheLookup(match.route.id, 'bypass');
         }
@@ -518,6 +596,15 @@ function buildPublicServer(
         forwardedPath: match.forwardedPath,
         rawQuery: target.rawQuery,
         requestId: request.id,
+        ...(tracer === undefined || span === undefined
+          ? {}
+          : {
+              trace: {
+                tracer,
+                parent: span.context,
+                ...optionalTracestate(request.headers['tracestate']),
+              },
+            }),
         forwardedFor: address.forwardedFor,
         viaTrustedProxy: address.viaTrustedProxy,
         clientSignal: client.signal,
@@ -591,6 +678,16 @@ function buildPublicServer(
     if (outcome?.metricsRecorded === true) return;
     if (outcome !== undefined) outcome.metricsRecorded = true;
     const routeId = outcome?.routeId;
+    const serverSpan = outcome?.span;
+    if (serverSpan !== undefined) {
+      if (routeId !== undefined) serverSpan.setAttribute('pulsegate.route', routeId);
+      serverSpan.setAttribute('http.request.method', request.raw.method ?? 'UNKNOWN');
+      serverSpan.setAttribute(
+        'http.response.status_class',
+        `${String(Math.floor(reply.statusCode / 100))}xx`,
+      );
+      serverSpan.end(reply.statusCode >= 500 || code === 'CLIENT_ABORTED' ? 'error' : 'ok');
+    }
     metrics.requestCompleted({
       routeId,
       statusCode: reply.statusCode,
@@ -646,6 +743,9 @@ function buildPublicServer(
         cacheStatus: outcome?.cacheStatus,
         coalescedWith: outcome?.coalescedWith,
         cacheStore: outcome?.cacheStore,
+        clientRequestId: outcome?.clientRequestId,
+        traceId: outcome?.span?.context.traceId,
+        spanId: outcome?.span?.context.spanId,
       },
       'request completed',
     );
@@ -717,6 +817,8 @@ interface RedisLimiterParts {
   limiter: ResilientRateLimiter;
   /** host:port only (ADR-0034). */
   target: string;
+  /** Present only when a route opts into token leasing (ADR-0053). */
+  leasing?: LeasingLimiter;
 }
 
 /** Builds the Redis client and the failure-policy wrapper (ADR-0034). */
@@ -724,6 +826,7 @@ function buildRedisLimiter(
   config: GatewayConfig,
   redisUrl: string | undefined,
   logRef: { current?: FastifyBaseLogger },
+  onLeaseEvent: (event: LeaseEvent) => void,
 ): RedisLimiterParts | undefined {
   const rateLimit = config.rateLimit;
   if (rateLimit.mode !== 'redis') return undefined;
@@ -749,8 +852,18 @@ function buildRedisLimiter(
   redis.on('error', (error: Error) => {
     logRef.current?.debug({ redis: target, err: redact(error.message) }, 'redis connection error');
   });
+  const shared = new RedisTokenBucketLimiter(redis);
+  // Leasing wraps the shared limiter only when some route asks for it (ADR-0053); otherwise nothing changes.
+  const leasing = config.routes.some((route) => route.rateLimit.lease !== undefined)
+    ? new LeasingLimiter({
+        source: shared,
+        fallback: shared,
+        maxKeys: rateLimit.maxBuckets,
+        onEvent: onLeaseEvent,
+      })
+    : undefined;
   const limiter = new ResilientRateLimiter({
-    primary: new RedisTokenBucketLimiter(redis),
+    primary: leasing ?? shared,
     policy: rateLimit.redisFailurePolicy,
     fallback: new LocalTokenBucketLimiter({ maxBuckets: rateLimit.maxBuckets }),
     onHealthChange: (healthy, error) => {
@@ -767,7 +880,7 @@ function buildRedisLimiter(
       }
     },
   });
-  return { redis, limiter, target };
+  return { redis, limiter, target, ...(leasing === undefined ? {} : { leasing }) };
 }
 
 export function createGateway(config: GatewayConfig, options: GatewayOptions = {}): Gateway {
@@ -779,14 +892,22 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
       : new AdminTokenVerifier(options.adminToken);
   // Loggers exist only once the public server is built; these callbacks run later.
   const logRef: { current?: FastifyBaseLogger } = {};
+  const metricsRef: { current?: GatewayMetrics } = {};
   const redisParts =
-    options.limiter === undefined ? buildRedisLimiter(config, options.redisUrl, logRef) : undefined;
+    options.limiter === undefined
+      ? buildRedisLimiter(config, options.redisUrl, logRef, (event) => {
+          metricsRef.current?.leaseEvent(event);
+        })
+      : undefined;
   const limiter =
     options.limiter ??
     redisParts?.limiter ??
     new LocalTokenBucketLimiter({ maxBuckets: config.rateLimit.maxBuckets });
   const upstreams = new UpstreamRegistry(config.upstreams, {
     ...(options.breakerClock === undefined ? {} : { now: options.breakerClock }),
+    onHealthCheck: (upstreamId, targetId, healthy) => {
+      metrics.upstreamTargetCheck(upstreamId, targetId, healthy);
+    },
     onTargetStateChange: (upstreamId, change) => {
       metrics.targetStateChange(upstreamId, change.id, change.to);
       logRef.current?.warn(
@@ -818,6 +939,7 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
     cacheStats: () => cacheRef.current?.stats() ?? { entries: 0, bytes: 0 },
     defaultMetrics: options.processMetrics ?? true,
   });
+  metricsRef.current = metrics;
   const breakers = new CircuitBreakerRegistry(config.upstreams, {
     ...(options.breakerClock === undefined ? {} : { now: options.breakerClock }),
     onTransition: (upstreamId, transition) => {
@@ -835,6 +957,20 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
   });
   cacheRef.current = cache;
   const fills = new InflightFills(config.responseCache.coalesce);
+  // Tracing is off unless enabled in config, by OTEL_EXPORTER_OTLP_ENDPOINT, or by a test exporter (ADR-0054).
+  // Without an endpoint, enabled tracing still propagates context and logs trace IDs; nothing is exported.
+  const traceEndpoint = options.otlpEndpoint ?? config.tracing.endpoint;
+  const tracer =
+    config.tracing.enabled || traceEndpoint !== undefined || options.spanExporter !== undefined
+      ? new Tracer({
+          exporter:
+            options.spanExporter ??
+            (traceEndpoint === undefined
+              ? { export: () => Promise.resolve() }
+              : new OtlpHttpExporter(traceEndpoint, config.tracing.serviceName)),
+          sampleRatio: config.tracing.sampleRatio,
+        })
+      : undefined;
   const publicServer = buildPublicServer(
     config,
     options,
@@ -846,6 +982,7 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
     cacheNow,
     metrics,
     stats,
+    tracer,
   );
   logRef.current = publicServer.log;
 
@@ -858,6 +995,13 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
         ? limiter.fallback
         : undefined;
   // Periodic maintenance: expired cache entries, full local buckets (ADR-0032, ADR-0036).
+  // Leases that expired with tokens left are returned promptly, not once a minute (ADR-0053).
+  const leaseSweeper =
+    redisParts?.leasing === undefined
+      ? undefined
+      : setInterval(() => {
+          void redisParts.leasing?.sweep();
+        }, LEASE_SWEEP_INTERVAL_MS).unref();
   const sweeper = setInterval(() => {
     cache.sweep();
     if (localBuckets === undefined) return;
@@ -905,6 +1049,7 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
           config,
           stats,
           breakers,
+          upstreams,
           cacheStats: () => cache.stats(),
           rateLimitBackend: (): RateLimitBackend => {
             if (redisParts === undefined) {
@@ -927,6 +1072,7 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
   async function shutdown(): Promise<ShutdownResult> {
     ready = false;
     clearInterval(sweeper);
+    if (leaseSweeper !== undefined) clearInterval(leaseSweeper);
     // An object, not a let: the flag is set inside the timer callback.
     const state = { forced: false };
     const deadline = setTimeout(() => {
@@ -946,7 +1092,9 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
     await (state.forced ? upstreams.destroy() : upstreams.close());
     await operations.close();
     await admin?.app.close();
+    await tracer?.shutdown(); // flush spans still queued
     if (redisParts !== undefined) {
+      await redisParts.leasing?.close(); // hand back held tokens while the connection is still up
       await redisParts.redis.quit().catch(() => {
         redisParts.redis.disconnect();
       });
@@ -958,6 +1106,7 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
     public: publicServer,
     operations,
     metrics,
+    tracer,
     coalescing: { stats: () => fills.stats() },
     admin: admin?.app,
     adminRoutes: admin?.routes ?? [],
@@ -980,7 +1129,11 @@ export function createGateway(config: GatewayConfig, options: GatewayOptions = {
         await admin.app.listen({ host: config.admin.host, port: config.admin.port });
       }
       await publicServer.listen({ host: config.server.host, port: config.server.port });
+      upstreams.startHealthChecks();
       ready = true;
+    },
+    startHealthChecks() {
+      upstreams.startHealthChecks();
     },
     close() {
       closing ??= shutdown();

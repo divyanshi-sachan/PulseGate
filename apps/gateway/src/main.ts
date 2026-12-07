@@ -35,6 +35,7 @@ try {
 }
 
 const redisUrl = process.env['REDIS_URL'];
+const otlpEndpoint = process.env['OTEL_EXPORTER_OTLP_ENDPOINT'];
 const adminToken = process.env['ADMIN_TOKEN'];
 const adminUiDir = process.env['PULSEGATE_ADMIN_UI_DIR'];
 let gateway: ReturnType<typeof createGateway>;
@@ -42,6 +43,7 @@ try {
   gateway = createGateway(config, {
     ...(clients === undefined ? {} : { clients }),
     ...(redisUrl === undefined ? {} : { redisUrl }),
+    ...(otlpEndpoint === undefined || otlpEndpoint === '' ? {} : { otlpEndpoint }),
     ...(adminToken === undefined ? {} : { adminToken }),
     ...(adminUiDir === undefined ? {} : { adminUiDir }),
   });

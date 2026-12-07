@@ -96,3 +96,56 @@ bad replica among healthy ones: the healthy replicas' successes keep resetting i
   counted as failure, leases never settled, and the ejection clock ignored. *Two of them first survived:* round-robin
   already rotates away from the failed target in my first retry tests, so they could not tell whether the exclusion
   worked. The least-connections tests above (a busy target vs a failed one) are the ones that can.
+
+## Active health checks (step c, 2026-10-31)
+- **`HealthChecker`** (`packages/reliability`): every `intervalMs`, one probe per target, **never two in flight for the same
+  target**. `unhealthyThreshold` failed probes in a row flip a target to down, `healthyThreshold` successes in a row to up
+  (a probe that agrees with the current verdict resets the opposing streak); only flips are reported. A rejected probe is a
+  failed probe. The timer is `unref()`ed, `stop()` is final, and a verdict arriving after `stop()` is dropped.
+- **The probe** (`UpstreamRegistry`): `GET <target basePath><healthCheck.path>` on that target's own pool, with `timeoutMs`
+  as total, headers and body timeout; any 2xx is healthy, the body is discarded unread. The path and target come only from
+  validated config, no request header or URL reaches it, and no `Authorization` is sent (tested).
+- **Verdicts** go to `TargetSet.reportCheck`: down ejects a healthy target under the same limits as passive ejection
+  (`maxEjectedPercent`, never the last non-ejected one) and ejects a probing target again; up makes an ejected or probing
+  target healthy at once, without waiting for `ejectionMs`. Passive ejection and checks therefore cooperate: a replica that
+  starts failing is ejected by whichever notices first, and the checks can re-admit it before the timer would.
+- **Lifecycle:** `startHealthChecks()` runs in `Gateway.start()` (public and idempotent for tests that listen directly);
+  `close()`/`destroy()` stop the checks before the pools close.
+- **Metric:** `pulsegate_upstream_target_checks_total{upstream,target,result}` (`healthy | unhealthy`; ADR-0036 row).
+- **Verified:** 6 `HealthChecker` unit tests, 3 `reportCheck` tests, 5 socket tests (ejected before any client traffic
+  reaches the sick replica and re-admitted after recovery; a blip shorter than the threshold does nothing; a slow check
+  counts as failed; only `/healthz` is requested; nothing is probed after shutdown), 5 mutations (98 in total).
+  *One mutation survived at first:* the replica could not see probes after shutdown because the pools were closed, so
+  the test now counts probes in the metrics too.
+
+## Admin contract and dashboard (step d, 2026-10-31)
+- `GET /admin/api/upstreams` replaces `baseUrl` with `loadBalancing`, `activeHealthCheck` and `targets[]`
+  (`id`, `url`, `state`, `inFlight`, `consecutiveFailures`, `ejections`, `ejectedRemainingMs`). The plan said
+  `ejectedUntil`; a monotonic timestamp means nothing to a browser, so the contract carries the **time left** in
+  milliseconds (null unless ejected). `url` is the validated config URL (no credentials or query), as `baseUrl` was.
+  This amends ADR-0038's upstream entry; contract, fixtures, gateway and dashboard changed together.
+- The Upstreams screen lists a targets table per upstream; state is text plus a shape, never colour alone.
+- **Verified:** a socket test ejects one of two real replicas and reads the state, URL and exact remaining time (fake
+  clock) through the admin API, parsed with the shared contract; a dashboard test renders a healthy and an ejected
+  target. 2 mutations (state constant, remaining time wrong), both caught (100 in total).
+
+## Docker failover test (step e, 2026-10-31)
+- **What:** `pnpm test:failover` (`scripts/failover.sh` + `scripts/failover-driver.ts`, stack `docker-compose.replicas.yml`,
+  config `config/routes.replicas.yaml`): three mock replicas behind one upstream (round-robin, `consecutiveFailures: 3`,
+  active check every 1 s), 200 rps of GETs with `maxAttempts: 3`, replica 2 killed (SIGKILL) at 6 s of a 20 s run. The
+  stack is torn down on every exit path; the CI job `failover` runs it.
+- **Pre-registered gates (correctness only):** G1 the killed target is ejected within 5 s of the kill; G2 once ejected, its
+  failed-attempt counter stops growing; G3 in the last 5 s every request succeeded and none was served by the killed
+  replica; G4 both survivors kept serving. Errors, time to ejection and latency are reported, not gated.
+- **One local run** (Apple M5, Docker Desktop 29.6.1, Node 26.4.0 in the images; **a single run, not a baseline, not
+  published as a performance number**): 4,000 requests, 0 client errors; ejected 57 ms after the kill (this is the
+  polling resolution of the driver, 50 ms); the last response from the killed replica was at 5,994 ms, before the kill;
+  all four gates held; p50 2.9 ms, p99 30.7 ms, max 187 ms. The raw file is `benchmarks/reports/raw/failover-*.json`
+  (git-ignored, like the other raw results).
+- **What the 17 failed attempts mean:** the gateway sent 17 attempts to the dead replica, not 3. At 200 rps, requests
+  already leased to the target when the third failure ejected it still fail (a refused connection takes a few
+  milliseconds). All 17 were retried on a survivor, which is why clients saw 0 errors. The bound is "3 + attempts in
+  flight at that moment", not 3.
+- **Not covered:** the mutation suite (this is a Docker-level test), and a kill that *hangs* instead of refusing
+  connections; that is the Toxiproxy suite's T1/T3 (ADR-0052).
+

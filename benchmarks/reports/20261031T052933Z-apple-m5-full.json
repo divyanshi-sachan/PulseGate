@@ -1,0 +1,548 @@
+{
+  "runId": "20261031T052933Z-apple-m5-full",
+  "profile": "full",
+  "startedAt": "2026-10-31T05:29:34.302Z",
+  "host": {
+    "cpuModel": "Apple M5",
+    "logicalCpus": 10,
+    "memoryBytes": 17179869184,
+    "os": "Darwin 25.6.0 (arm64)"
+  },
+  "gitCommit": "6745d2e2078b4f60e37d2581d6091c469de5b4f5",
+  "scenarios": [
+    {
+      "name": "q13-burst-n50-r1",
+      "offered": "50 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 158.34553655787113,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 314.77277586,
+        "med": 314.9708335,
+        "p90": 315.3032084,
+        "p95": 315.34415,
+        "p99": 315.40025125,
+        "max": 315.415625,
+        "count": 50
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 49, N − 1 = 49"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 2.6 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-burst-n50-r2",
+      "offered": "50 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 160.14362881709533,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 309.47127168000003,
+        "med": 309.41952100000003,
+        "p90": 311.192483,
+        "p95": 311.40237485,
+        "p99": 311.51939209,
+        "max": 311.553917,
+        "count": 50
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 49, N − 1 = 49"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 1.9 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-burst-n50-r3",
+      "offered": "50 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 163.85455028406523,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 303.68590822000004,
+        "med": 303.67462450000005,
+        "p90": 304.2872202,
+        "p95": 304.3469481,
+        "p99": 304.39367026,
+        "max": 304.403042,
+        "count": 50
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 50, /metrics = 50"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 49, N − 1 = 49"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 1.1 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-burst-n200-r1",
+      "offered": "200 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 619.6381107693891,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 308.0294017649999,
+        "med": 308.0807085,
+        "p90": 312.24620930000003,
+        "p95": 313.05977535000005,
+        "p99": 313.17199968,
+        "max": 313.255626,
+        "count": 200
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 199, N − 1 = 199"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 10.7 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-burst-n200-r2",
+      "offered": "200 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 636.909496186862,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 293.07849052999995,
+        "med": 289.6059375,
+        "p90": 304.133067,
+        "p95": 304.4196872,
+        "p99": 304.70774858,
+        "max": 313.242667,
+        "count": 200
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 199, N − 1 = 199"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 23.2 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-burst-n200-r3",
+      "offered": "200 simultaneous requests, cold key, 300 ms upstream",
+      "achievedRps": 610.2471158150993,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 297.0348893750001,
+        "med": 295.208646,
+        "p90": 297.7199622,
+        "p95": 319.3194194,
+        "p99": 319.951217,
+        "max": 326.89125,
+        "count": 200
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 200, /metrics = 200"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 1, /metrics = 1"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 1, mock = 1"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "upstream calls = 1 (request deduplication: every simultaneous request shares one fill)",
+          "pass": true,
+          "evidence": "mock = 1, expected = 1"
+        },
+        {
+          "name": "k6 COALESCED = N − 1",
+          "pass": true,
+          "evidence": "k6 = 199, N − 1 = 199"
+        },
+        {
+          "name": "all N requests started within the 300 ms upstream delay (valid burst)",
+          "pass": true,
+          "evidence": "start spread 29.7 ms"
+        }
+      ]
+    },
+    {
+      "name": "q13-control",
+      "offered": "500 rps, one hot key, TTL 2 s, 1 ms upstream",
+      "achievedRps": 500.01666666666665,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 0.3252666433118894,
+        "med": 0.33525,
+        "p90": 0.468458,
+        "p95": 0.551875,
+        "p99": 1.047542,
+        "max": 6.705167,
+        "count": 30001
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 37503, /metrics = 37503"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 37503, /metrics = 37503"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 38, /metrics = 38"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 38, mock = 38"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "k6 COALESCED = /metrics coalesced delta",
+          "pass": true,
+          "evidence": "k6 = 48, /metrics = 48"
+        },
+        {
+          "name": "upstream calls ≤ refills + counted hand-offs (one fill per refill)",
+          "pass": true,
+          "evidence": "upstream calls = 38, refills = 38, hand-offs = 0"
+        }
+      ]
+    },
+    {
+      "name": "q13-herd",
+      "offered": "500 rps, one hot key, TTL 2 s, 300 ms upstream",
+      "achievedRps": 498.01666666666665,
+      "dropped": 0,
+      "latencyMs": {
+        "avg": 21.34700024510557,
+        "med": 0.310667,
+        "p90": 81.717,
+        "p95": 197.084833,
+        "p99": 286.61095819999997,
+        "max": 310.173083,
+        "count": 29881
+      },
+      "serverErrorPct": 0,
+      "gates": [
+        {
+          "name": "k6 correctness checks (exit code)",
+          "pass": true,
+          "evidence": "k6 exit 0"
+        },
+        {
+          "name": "statuses only 200",
+          "pass": true,
+          "evidence": "seen: 200"
+        },
+        {
+          "name": "bench-stampede: k6 responses = gateway requests_total delta",
+          "pass": true,
+          "evidence": "k6 = 37257, /metrics = 37257"
+        },
+        {
+          "name": "bench-stampede: 2xx k6 = /metrics",
+          "pass": true,
+          "evidence": "k6 = 37257, /metrics = 37257"
+        },
+        {
+          "name": "k6 MISS = /metrics miss delta",
+          "pass": true,
+          "evidence": "k6 = 33, /metrics = 33"
+        },
+        {
+          "name": "k6 MISS = upstream calls (mock /_stats)",
+          "pass": true,
+          "evidence": "k6 = 33, mock = 33"
+        },
+        {
+          "name": "no retries (retries can't add upstream calls)",
+          "pass": true,
+          "evidence": "/metrics retries = 0, expected = 0"
+        },
+        {
+          "name": "k6 COALESCED = /metrics coalesced delta",
+          "pass": true,
+          "evidence": "k6 = 4780, /metrics = 4780"
+        },
+        {
+          "name": "upstream calls ≤ refills + counted hand-offs (one fill per refill)",
+          "pass": true,
+          "evidence": "upstream calls = 33, refills = 33, hand-offs = 0"
+        }
+      ]
+    }
+  ]
+}

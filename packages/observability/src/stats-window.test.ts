@@ -216,7 +216,7 @@ describe('StatsWindow counters (plan §2.3)', () => {
       aborted: 1,
       rl: { allowed: 1, rejected: 1, degraded: 1 },
       rlUnavailable: 1,
-      cache: { hit: 1, miss: 1, bypass: 1 },
+      cache: { hit: 1, miss: 1, bypass: 1, coalesced: 0 },
       store: { stored: 1, notStorable: 0, tooLarge: 0 },
     });
     expect(c?.codes['CLIENT_ABORTED']).toBe(1);
@@ -226,12 +226,12 @@ describe('StatsWindow counters (plan §2.3)', () => {
 
 describe('StatsWindow memory and contracts (plan §2.2, §5.1)', () => {
   it('allocates exactly the documented typed-array payload', () => {
-    expect(ROUTE_SERIES_BYTES).toBe(66_180);
+    expect(ROUTE_SERIES_BYTES).toBe(66_300);
     expect(UPSTREAM_SERIES_BYTES).toBe(62_340);
     expect(new StatsWindow({ routes: ['a', 'b'], upstreams: ['u'] }).payloadBytes()).toBe(
       statsWindowBound(2, 1),
     );
-    expect(statsWindowBound(50, 20)).toBe(52 * 66_180 + 20 * 62_340);
+    expect(statsWindowBound(50, 20)).toBe(52 * 66_300 + 20 * 62_340);
   });
 
   it('produces snapshots that satisfy the shared contract', () => {

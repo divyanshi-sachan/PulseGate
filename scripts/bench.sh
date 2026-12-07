@@ -45,6 +45,10 @@ snapshot() { # name phase
   fetch_in gateway http://127.0.0.1:9091/metrics >"$base.metrics.txt"
   fetch_in gateway http://127.0.0.1:9090/admin/api/stats "Bearer $BENCH_ADMIN_TOKEN" >"$base.admin.json"
   fetch_in orders-mock http://127.0.0.1:4001/_stats >"$base.orders.json"
+  if "${STACK[@]}" ps --services | grep -qx redis; then
+    # Redis script calls (EVAL/EVALSHA) so far: the cost of rate limiting per request, with and without leases (ADR-0053).
+    "${STACK[@]}" exec -T redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning INFO commandstats' >"$base.redis.txt" || true
+  fi
   if "${STACK[@]}" ps --services | grep -qx gateway-2; then
     fetch_in gateway-2 http://127.0.0.1:9091/metrics >"$base.metrics-2.txt"
   else
@@ -125,6 +129,20 @@ wanted K2 && run_k6 k2-burst burst.js
 wanted K3 && run_k6 k3-mixed mixed.js
 wanted K5 && run_k6 k5-limits limits.js
 wanted K6 && run_k6 k6-slow slow.js
+if wanted SOAK; then
+  # Soak (ADR-0055): SOAK_MINUTES at SOAK_RATE rps; /metrics scraped every 30 s into <run>/soak.metrics.jsonl.
+  SOAK_MINUTES=${SOAK_MINUTES:-1}
+  SOAK_RATE=${SOAK_RATE:-100}
+  (while :; do
+    printf '{"t":%s,"metrics":%s}\n' "$(date +%s)" \
+      "$(fetch_in gateway http://127.0.0.1:9091/metrics 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.stringify(s)))")" \
+      >>"$BENCH_RUN_DIR/soak.metrics.jsonl"
+    sleep 30
+  done) &
+  SOAK_SCRAPER=$!
+  run_k6 soak soak.js "SOAK_MINUTES=$SOAK_MINUTES" "RATE=$SOAK_RATE"
+  kill "$SOAK_SCRAPER" 2>/dev/null || true
+fi
 if wanted K7; then
   run_k6 k7-failing failing.js
   fetch_in gateway http://127.0.0.1:9091/health >"$BENCH_RUN_DIR/k7-failing.health.json"
@@ -154,6 +172,9 @@ if wanted K8; then
     run_k6 "k8-tput-1$suffix" redis.js MODE=throughput INSTANCES=1
     run_k6 "k8-tput-2$suffix" redis.js MODE=throughput INSTANCES=2
   done
+  # Token leasing (ADR-0053), opt-in routes: the accepted count against the derived interval, and Redis calls per request.
+  run_k6 k8-lease-shared redis.js MODE=leaseshared
+  run_k6 k8-lease-tput-2 redis.js MODE=leasetput INSTANCES=2
   "${REDIS[@]}" down -v --remove-orphans >/dev/null 2>&1
 fi
 
