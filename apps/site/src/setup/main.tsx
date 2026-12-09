@@ -14,9 +14,10 @@ import {
   type Secrets,
 } from './model.ts';
 
-type TextKey = 'upstreamUrl' | 'pathPrefix' | 'clientId';
+type TextKey = 'upstreamUrl' | 'pathPrefix' | 'clientId' | 'testPath';
 type NumberKey = 'capacity' | 'refillPerSecond' | 'cacheSeconds';
-type FlagKey = 'stripPrefix' | 'writes' | 'auth' | 'retry' | 'dashboard';
+type FlagKey =
+  'stripPrefix' | 'writes' | 'auth' | 'retry' | 'dashboard' | 'browser' | 'forwardAuth';
 
 function File({ name, text }: { name: string; text: string }) {
   const [copied, setCopied] = useState(false);
@@ -127,6 +128,16 @@ function Setup() {
         {text('pathPrefix', 'Path to expose', 'Requests under this path go to your API.')}
         {flag('stripPrefix', 'Remove that path before forwarding')}
         {flag('writes', 'Also allow POST, PUT, PATCH and DELETE')}
+        {flag(
+          'browser',
+          'Pages on another website call it from the browser (lets CORS preflights through)',
+        )}
+        {flag('forwardAuth', 'My API has its own logins: pass the Authorization header on')}
+        {text(
+          'testPath',
+          'A path to try',
+          'A real page of your API, such as /api/books. Empty uses the path above.',
+        )}
         <h2>2. Protection</h2>
         {flag('auth', 'Require an API key')}
         {answers.auth
@@ -136,7 +147,11 @@ function Setup() {
         {number('refillPerSecond', 'Sustained requests per second', 'How fast the burst refills.')}
         <h2>3. Reliability and visibility</h2>
         {flag('retry', 'Retry failed reads once')}
-        {number('cacheSeconds', 'Cache reads for (seconds)', '0 turns caching off.')}
+        {number(
+          'cacheSeconds',
+          'Cache reads for (seconds)',
+          '0 turns caching off. Changes you save show up only after this many seconds.',
+        )}
         {flag('dashboard', 'Turn on the dashboard (this computer only)')}
       </form>
       <section aria-label="Your files and commands">

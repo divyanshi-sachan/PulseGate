@@ -223,7 +223,9 @@ pnpm keygen --client my-app`}</Code>
         <p>
           Only successful GET responses, for the time you set. Responses marked private or no-store
           are not cached, and on keyed routes each client has its own entries unless you choose
-          shared. Simultaneous misses make one upstream call. The cache is per instance.
+          shared. A request that carries a Cookie header is never cached, because the response may
+          be personal. Saved changes appear in cached reads only after the cache time runs out.
+          Simultaneous misses make one upstream call. The cache is per instance.
         </p>
         <h2>Retries</h2>
         <p>

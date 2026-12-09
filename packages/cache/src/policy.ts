@@ -25,7 +25,7 @@ export function parseCacheControl(value: string | string[] | undefined): Map<str
   return directives;
 }
 
-export type BypassReason = 'method' | 'authorization-forwarded' | 'client-no-cache';
+export type BypassReason = 'method' | 'authorization-forwarded' | 'cookie' | 'client-no-cache';
 
 /** Why a request must skip the cache entirely, or undefined if it may use it (ADR-0036). */
 export function requestBypassReason(
@@ -36,6 +36,9 @@ export function requestBypassReason(
   if (method !== 'GET') return 'method';
   if (forwardsAuthorization && headers['authorization'] !== undefined)
     return 'authorization-forwarded';
+  // Cookies are forwarded upstream and identify a user, so the response may be personal and the key
+  // never contains them (ADR-0069).
+  if (headers['cookie'] !== undefined) return 'cookie';
   const cacheControl = parseCacheControl(headers['cache-control']);
   if (cacheControl.has('no-cache') || cacheControl.has('no-store')) return 'client-no-cache';
   if (/no-cache/i.test(first(headers['pragma']) ?? '')) return 'client-no-cache';

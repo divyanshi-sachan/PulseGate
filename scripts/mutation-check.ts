@@ -164,6 +164,14 @@ const MUTATIONS: Mutation[] = [
     tests: ['packages/cache', 'apps/gateway/test/cache.test.ts'],
   },
   {
+    id: 'cache-with-cookie',
+    guards: 'ADR-0069: a request carrying a Cookie never reads or fills the shared cache',
+    file: 'packages/cache/src/policy.ts',
+    find: "  if (headers['cookie'] !== undefined) return 'cookie';\n",
+    replace: '',
+    tests: ['packages/cache', 'apps/gateway/test/cache.test.ts'],
+  },
+  {
     id: 'cache-ignores-age',
     guards: 'ADR-0036 review: entries never outlive upstream freshness (Age is subtracted)',
     file: 'packages/cache/src/policy.ts',

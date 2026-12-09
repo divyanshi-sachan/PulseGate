@@ -537,3 +537,13 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 
 ## 2026-12-07 · Landing page, documentation, setup guide, design skill
 - Added skill `aesthetic-ui-ux`; rebuilt the landing page; added seven docs pages and `/get-started/` (ADR-0068). Generated setup verified against a real local API in Docker; checked at desktop and phone width. Not deployed.
+
+## 2026-12-08 · First trial in front of a real-shaped app (bookstore API)
+- Followed the quickstart clone/build and the setup page. Keys, limits, caching, retries, timeout, breaker and recovery worked; 400 concurrent requests gave only 200/429.
+- **Bug (not fixed):** two requests with different `Cookie` headers under one API key share a cache entry (bob got alice's response). Cookie is forwarded upstream but neither bypasses nor partitions the cache.
+- Gaps: HEAD and CORS preflight answer 405 with the generated config; `Authorization` not forwarded and the guide has no option; reads stay stale after writes for the TTL; guide's test command hits the bare prefix.
+
+## 2026-12-09 — fixes from the bookstore trial
+- Cookie requests now bypass the cache and single-flight (ADR-0069); unit + gateway test + mutation `cache-with-cookie`.
+- Setup guide: HEAD on reads, optional unauthenticated OPTIONS route for CORS preflights, optional Authorization
+  forwarding, "path to try" field, cache staleness hint; docs Caching text updated. 905 tests, 156 mutations, site check green.

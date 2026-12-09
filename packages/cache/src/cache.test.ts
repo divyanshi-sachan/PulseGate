@@ -140,6 +140,7 @@ describe('cache rules (ADR-0035, ADR-0036)', () => {
       'client-no-cache',
     );
     expect(requestBypassReason('GET', { pragma: 'no-cache' }, false)).toBe('client-no-cache');
+    expect(requestBypassReason('GET', { cookie: 'user=alice' }, false)).toBe('cookie');
     expect(requestBypassReason('GET', {}, false)).toBeUndefined();
   });
 

@@ -243,6 +243,13 @@ describe('response cache (ADR-0036)', () => {
     expect(upstream.requests).toHaveLength(4);
   });
 
+  it('never shares a response between requests that carry different cookies (ADR-0069)', async () => {
+    const { gw, upstream } = await setup([cached()]);
+    await as(gw, KEY_A, '/api/orders/1', { cookie: 'user=alice' });
+    expect(xcache(await as(gw, KEY_A, '/api/orders/1', { cookie: 'user=bob' }))).toBe('BYPASS');
+    expect(upstream.requests).toHaveLength(2);
+  });
+
   it('serves hits while the upstream circuit breaker is open', async () => {
     const { gw, upstream } = await setup([cached()]);
     await as(gw, KEY_A, '/api/orders/1');

@@ -14,6 +14,11 @@ _Last updated: 2026-12-07 (build-out complete and verified; deployment and relea
 - Open for the owner: host and domain, a public deployment (TLS, TRUST_PROXY, privacy review, capacity run), tagging
   `v0.1.0` and publishing images, Linux benchmark runs, and the deviations listed in ADR-0059/0062/0067.
 
+## Trial fixes (2026-12-09)
+- Real-app trial found a cache leak: requests with different Cookie headers shared an entry. Fixed (ADR-0069, mutation
+  `cache-with-cookie`). Setup guide gained HEAD, browser preflight, Authorization pass-through, a real test path and a
+  staleness note. Still open: no-clone install (published image/CLI, GitHub import) awaits owner approval to publish.
+
 ## Portfolio improvements (2026-10-31, `docs/plans/portfolio-improvements.md`)
 - **Done, uncommitted until the user commits:** item 1 steps (c) active health checks, (d) admin contract + dashboard targets,
   (e) Docker failover test (ADR-0051); request-dedup steps 3 (stats/admin/dashboard `coalesced`) and 4 (Q13 re-run: 1 upstream

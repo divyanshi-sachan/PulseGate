@@ -13,7 +13,15 @@ import {
   type Answers,
 } from './model.ts';
 
-const flags = ['stripPrefix', 'writes', 'auth', 'retry', 'dashboard'] as const;
+const flags = [
+  'stripPrefix',
+  'writes',
+  'auth',
+  'retry',
+  'dashboard',
+  'browser',
+  'forwardAuth',
+] as const;
 const combinations: Answers[] = Array.from({ length: 2 ** flags.length * 2 }, (_, n) => ({
   ...DEFAULTS,
   ...Object.fromEntries(flags.map((flag, bit) => [flag, ((n >> bit) & 1) === 1])),
@@ -26,7 +34,7 @@ describe('setup guide output', () => {
     for (const answers of combinations) {
       expect(problems(answers)).toEqual({});
       const config = parseConfigText(routesYaml(answers), 'yaml');
-      expect(config.routes).toHaveLength(answers.writes ? 2 : 1);
+      expect(config.routes).toHaveLength(1 + Number(answers.writes) + Number(answers.browser));
       expect(() => parseClients(parse(clientsYaml(answers, apiKeySha256)))).not.toThrow();
     }
   });
@@ -37,6 +45,22 @@ describe('setup guide output', () => {
     expect(secrets.apiKeySha256).toBe(hashApiKey(secrets.apiKey));
     expect(clientsYaml(DEFAULTS, secrets.apiKeySha256)).not.toContain(secrets.apiKey);
     expect(testCommand(DEFAULTS, secrets.apiKey)).toContain(secrets.apiKey);
+  });
+
+  it('lets preflights through without a key and keeps credentials off them', () => {
+    const yaml = routesYaml({ ...DEFAULTS, browser: true, forwardAuth: true });
+    const config = parseConfigText(yaml, 'yaml');
+    const preflight = config.routes.find((route) => route.id === 'preflight');
+    expect(preflight?.methods).toEqual(['OPTIONS']);
+    expect(preflight?.auth.required).toBe(false);
+    expect(preflight?.forwarding.authorization).toBe(false);
+    expect(config.routes.find((route) => route.id === 'read')?.methods).toContain('HEAD');
+    expect(config.routes.find((route) => route.id === 'read')?.forwarding.authorization).toBe(true);
+  });
+
+  it('tests a real path when given one', () => {
+    expect(testCommand({ ...DEFAULTS, testPath: '/api/books' }, 'k')).toContain('8080/api/books');
+    expect(problems({ ...DEFAULTS, testPath: 'books' }).testPath).toBeDefined();
   });
 
   it('publishes the admin port on loopback only', () => {

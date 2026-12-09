@@ -68,8 +68,10 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0056](0056-playground-isolation-core.md) | Playground isolation core and gates G1-G9 | Accepted (implemented) |
 | [0061](0061-site-labels-and-evidence.md) | Website feature labels and evidence rules | Accepted |
 | [0062](0062-site-stack-and-prerender.md) | Website stack, static prerender, HTML check | Accepted (not deployed) |
+| [0069](0069-cookie-requests-bypass-the-cache.md) | Requests with a Cookie header bypass the cache | Accepted |
 | [0059](0059-playground-backend-and-data-handling.md) | Playground backend, UI and data handling | Accepted (not deployed) |
 | [0065](0065-admin-read-views.md) | Read-only System, Keys and Configuration views | Accepted (implemented) |
 | [0066](0066-admin-openapi.md) | Generated admin OpenAPI document | Accepted (implemented) |
 | [0067](0067-cli-and-read-only-mcp.md) | CLI and read-only MCP server | Accepted (implemented, not published) |
 | [0068](0068-website-redesign-and-setup-guide.md) | Website redesign, docs pages and setup guide | Accepted (not deployed) |
+| [0069](0069-cookie-requests-bypass-the-cache.md) | Requests with a Cookie header bypass the cache | Accepted |

@@ -14,6 +14,12 @@ export interface Answers {
   cacheSeconds: number;
   retry: boolean;
   dashboard: boolean;
+  /** Pages on another website call this API from the browser (adds the CORS preflight route). */
+  browser: boolean;
+  /** Pass the caller's Authorization header to your API (your API has its own logins). */
+  forwardAuth: boolean;
+  /** A real path of your API for the test command; empty means the exposed path. */
+  testPath: string;
 }
 
 export const DEFAULTS: Answers = {
@@ -28,6 +34,9 @@ export const DEFAULTS: Answers = {
   cacheSeconds: 0,
   retry: true,
   dashboard: false,
+  browser: false,
+  forwardAuth: false,
+  testPath: '',
 };
 
 export interface Secrets {
@@ -60,6 +69,9 @@ export function problems(a: Answers): Partial<Record<keyof Answers, string>> {
   if (a.auth && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(a.clientId)) {
     out.clientId = 'Use letters, digits, dot, dash or underscore.';
   }
+  if (a.testPath !== '' && !/^\/[^\s]*$/.test(a.testPath)) {
+    out.testPath = 'Start with / and leave out spaces.';
+  }
   if (!Number.isInteger(a.capacity) || a.capacity < 1) out.capacity = 'A whole number, at least 1.';
   if (!(a.refillPerSecond > 0)) out.refillPerSecond = 'More than 0.';
   if (!Number.isInteger(a.cacheSeconds) || a.cacheSeconds < 0) {
@@ -71,14 +83,15 @@ export function problems(a: Answers): Partial<Record<keyof Answers, string>> {
 const q = (value: string) => JSON.stringify(value);
 
 export function routesYaml(a: Answers): string {
-  const route = (id: string, methods: string, read: boolean) => [
+  const route = (id: string, methods: string, read: boolean, auth = a.auth) => [
     `  - id: ${id}`,
     `    pathPrefix: ${q(a.pathPrefix)}`,
     `    methods: [${methods}]`,
     '    upstreamId: my-api',
     ...(a.stripPrefix ? ['    stripPrefix: true'] : []),
-    `    auth: { required: ${String(a.auth)} }`,
+    `    auth: { required: ${String(auth)} }`,
     `    rateLimit: { capacity: ${String(a.capacity)}, refillRatePerSecond: ${String(a.refillPerSecond)} }`,
+    ...(a.forwardAuth && auth ? ['    forwarding: { authorization: true }'] : []),
     ...(read && a.retry ? ['    retries: { maxAttempts: 2 } # reads only'] : []),
     ...(read && a.cacheSeconds > 0
       ? [`    cache: { enabled: true, ttlSeconds: ${String(a.cacheSeconds)} }`]
@@ -93,7 +106,8 @@ export function routesYaml(a: Answers): string {
     `    baseUrl: ${q(a.upstreamUrl)}`,
     '',
     'routes:',
-    ...route('read', 'GET', true),
+    ...route('read', 'GET, HEAD', true),
+    ...(a.browser ? route('preflight', 'OPTIONS', false, false) : []),
     ...(a.writes ? route('write', 'POST, PUT, PATCH, DELETE', false) : []),
     '',
   ].join('\n');
@@ -131,7 +145,7 @@ export function runCommand(a: Answers, adminToken: string): string {
 }
 
 export function testCommand(a: Answers, apiKey: string): string {
-  const path = a.pathPrefix === '/' ? '/' : a.pathPrefix;
+  const path = a.testPath === '' ? a.pathPrefix : a.testPath;
   const header = a.auth ? ` \\\n  -H "x-api-key: ${apiKey}"` : '';
   return `curl -i http://localhost:8080${path}${header}`;
 }
