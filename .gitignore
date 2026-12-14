@@ -18,3 +18,4 @@ test-results/
 # Generated sandbox config for the playground (contains plaintext demo keys; never commit)
 config/sandbox/
 .claude/worktrees/
+dist-publish/

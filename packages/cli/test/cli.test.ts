@@ -50,6 +50,13 @@ describe('pulsegate CLI', () => {
     expect(result.err).toContain('upstreams');
   });
 
+  it('prints usage and exits 0 for help, and exits 2 for an unknown command', async () => {
+    const help = await cli(['--help']);
+    expect(help.code).toBe(0);
+    expect(help.out).toContain('Usage: pulsegate');
+    expect((await cli(['nope'])).code).toBe(2);
+  });
+
   it('validate says a missing file was not found', async () => {
     const result = await cli(['validate', '/nonexistent']);
     expect(result.code).toBe(1);

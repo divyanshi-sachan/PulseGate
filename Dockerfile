@@ -49,6 +49,10 @@ RUN cp -r apps/dashboard/dist /out/ui \
  && find /out/ui -name '*.map' -delete
 
 FROM node:${NODE_VERSION}-slim AS gateway
+LABEL org.opencontainers.image.title="pulsegate" \
+      org.opencontainers.image.description="Self-hostable API gateway: auth, rate limiting, caching, retries, circuit breakers" \
+      org.opencontainers.image.source="https://github.com/divyanshi-sachan/PulseGate" \
+      org.opencontainers.image.licenses="Apache-2.0"
 ENV NODE_ENV=production
 # The dashboard's static build, served at /admin/ui/ when ADMIN_TOKEN is set (ADR-0040, ADR-0043).
 ENV PULSEGATE_ADMIN_UI_DIR=/app/ui

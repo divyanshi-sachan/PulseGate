@@ -90,6 +90,16 @@ First full run (Apple M5 via Docker Desktop, gateway limited to 2 CPUs; local, n
 A ramp to 4,000 rps found no sustained saturation of the 2-CPU gateway. One run is not a baseline; the open findings
 (fail-closed 503s during VM stalls, request deduplication) are tracked in ADR-0047.
 
+## Install
+
+Published artifacts appear with the first release tag (ADR-0073).
+
+```bash
+docker run -p 8080:8080 -e PULSEGATE_CONFIG=/config/routes.yaml -v "$PWD/routes.yaml:/config/routes.yaml:ro" \
+  ghcr.io/divyanshi-sachan/pulsegate:latest
+npx pulsegate init && npx pulsegate validate routes.yaml --clients clients.yaml
+```
+
 ## Local development
 
 Requires Node.js 24+ (developed on 26) and pnpm 11.

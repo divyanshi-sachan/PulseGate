@@ -8,5 +8,6 @@ packages:
 # hosts, and protobufjs's script is a version notice (ADR-0034).
 allowBuilds:
   cpu-features: false
+  esbuild: false
   protobufjs: false
   ssh2: false

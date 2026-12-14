@@ -77,3 +77,4 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0070](0070-client-forwarding-headers-and-transport-hardening.md) | Drop client forwarding headers, refuse plaintext admin token, proxy-trust warning | Accepted |
 | [0071](0071-encoded-separators-and-empty-segments.md) | Reject encoded separators and empty first segment after stripPrefix | Accepted |
 | [0072](0072-config-input-hardening.md) | Configuration input hardening (no interpolation, parse errors, size cap, JSON-RPC codes) | Accepted (implemented) |
+| [0073](0073-publishing-image-and-cli.md) | Publishing the gateway image (ghcr.io) and the `pulsegate` CLI (npm) | Accepted (implemented; not yet published) |

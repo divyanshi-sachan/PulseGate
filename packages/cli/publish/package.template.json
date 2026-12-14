@@ -1,0 +1,25 @@
+{
+  "name": "pulsegate",
+  "version": "0.1.0",
+  "description": "PulseGate command line: validate configuration offline, init, keygen, status, routes, explain",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyanshi-sachan/PulseGate.git"
+  },
+  "homepage": "https://github.com/divyanshi-sachan/PulseGate#readme",
+  "bugs": "https://github.com/divyanshi-sachan/PulseGate/issues",
+  "keywords": ["api-gateway", "rate-limiting", "circuit-breaker", "cli"],
+  "bin": {
+    "pulsegate": "./pulsegate.mjs"
+  },
+  "files": ["pulsegate.mjs", "README.md"],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -6,7 +6,13 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/coverage/**', '**/node_modules/**', '.claude/worktrees/**']),
+  globalIgnores([
+    '**/dist/**',
+    'dist-publish/**',
+    '**/coverage/**',
+    '**/node_modules/**',
+    '.claude/worktrees/**',
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
