@@ -72,6 +72,37 @@ describe('buildUpstreamHeaders (ADR-0021)', () => {
     });
   });
 
+  it('never forwards client-asserted identity headers; the gateway values still go out (ADR-0070)', () => {
+    const headers = buildUpstreamHeaders(
+      {
+        ...incoming,
+        forwarded: 'for=6.6.6.6;proto=https',
+        'x-real-ip': '6.6.6.6',
+        'x-forwarded-port': '1',
+        'x-forwarded-server': 'evil',
+        'x-forwarded-prefix': '/evil',
+        'x-forwarded-whatever': 'x',
+        'x-original-url': '/admin',
+        'x-rewrite-url': '/admin',
+      },
+      { route: route(), ...context },
+    );
+    for (const name of [
+      'forwarded',
+      'x-real-ip',
+      'x-forwarded-port',
+      'x-forwarded-server',
+      'x-forwarded-prefix',
+      'x-forwarded-whatever',
+      'x-original-url',
+      'x-rewrite-url',
+    ]) {
+      expect(headers[name]).toBeUndefined();
+    }
+    expect(headers['x-forwarded-for']).toBe('203.0.113.7');
+    expect(headers['x-forwarded-proto']).toBe('http');
+  });
+
   it('forwards Authorization and X-Forwarded-Host only when the route opts in', () => {
     const headers = buildUpstreamHeaders(incoming, {
       route: route({ authorization: true, forwardedHost: true }),

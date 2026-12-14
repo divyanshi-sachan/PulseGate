@@ -14,6 +14,7 @@ import {
   loadStaticFiles,
   type PlaygroundApiOptions,
 } from '../src/index.ts';
+import { proxyTrustWarning } from '../src/trust-warning.ts';
 
 /** The HTTP surface over the isolation core, including operations tests O1, O2 and O4. */
 let sandbox: Sandbox | undefined;
@@ -169,5 +170,15 @@ describe('playground API', () => {
     for (const url of ['/playground/../../etc/passwd', '/%2e%2e/etc/passwd', '/nope']) {
       expect((await t.api.app.inject({ method: 'GET', url })).statusCode).toBe(404);
     }
+  });
+});
+
+describe('proxy trust warning (ADR-0070)', () => {
+  it('warns only for a non-loopback bind without TRUST_PROXY', () => {
+    expect(proxyTrustWarning('0.0.0.0', undefined)).toMatch(/TRUST_PROXY is unset/);
+    expect(proxyTrustWarning('10.0.0.5', '')).toMatch(/TRUST_PROXY/);
+    expect(proxyTrustWarning('127.0.0.1', undefined)).toBeUndefined();
+    expect(proxyTrustWarning('::1', undefined)).toBeUndefined();
+    expect(proxyTrustWarning('0.0.0.0', '10.0.0.1')).toBeUndefined();
   });
 });

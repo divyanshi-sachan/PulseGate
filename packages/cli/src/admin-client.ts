@@ -17,16 +17,30 @@ export interface AdminClientOptions {
   url: string;
   token: string;
   timeoutMs?: number;
+  /** Permit a bearer token over plain http to a non-loopback host. Defaults to PULSEGATE_ALLOW_INSECURE_ADMIN=1. */
+  allowInsecure?: boolean;
 }
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
 /**
  * GET-only client for the admin API. Every response is validated against the strict contracts, so nothing outside the
  * allowlisted fields is ever passed on. Redirects are refused, so the token only reaches the configured address.
  */
-export function createAdminClient({ url, token, timeoutMs = 5000 }: AdminClientOptions) {
+export function createAdminClient({
+  url,
+  token,
+  timeoutMs = 5000,
+  allowInsecure = process.env['PULSEGATE_ALLOW_INSECURE_ADMIN'] === '1',
+}: AdminClientOptions) {
   const base = new URL(url);
   if (base.protocol !== 'http:' && base.protocol !== 'https:') {
     throw new AdminClientError('the admin URL must be http or https');
+  }
+  if (base.protocol === 'http:' && !allowInsecure && !LOOPBACK_HOSTS.has(base.hostname)) {
+    throw new AdminClientError(
+      `refusing to send the admin token over plain http to ${base.host}; use https, or set PULSEGATE_ALLOW_INSECURE_ADMIN=1 to override (ADR-0070)`,
+    );
   }
   async function get<S extends z.ZodType>(path: string, schema: S): Promise<z.output<S>> {
     let response: Response;

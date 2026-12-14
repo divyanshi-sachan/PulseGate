@@ -50,6 +50,19 @@ describe('pulsegate CLI', () => {
     expect(result.err).toContain('upstreams');
   });
 
+  it('validate says a missing file was not found', async () => {
+    const result = await cli(['validate', '/nonexistent']);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('file not found');
+    expect(result.err).not.toContain('extension');
+  });
+
+  it('explain looks codes up case-insensitively', async () => {
+    const lower = await cli(['explain', 'circuit_open']);
+    expect(lower.code).toBe(0);
+    expect(lower.out).toBe((await cli(['explain', 'CIRCUIT_OPEN'])).out);
+  });
+
   it('explain knows registry codes and rejects others, including prototype names', async () => {
     expect((await cli(['explain', 'CIRCUIT_OPEN'])).out).toContain('HTTP 503');
     expect((await cli(['explain', 'constructor'])).code).toBe(1);

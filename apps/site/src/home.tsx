@@ -1,6 +1,7 @@
 /** The landing page and the setup guide's shell. Content only: no sample data, no figures. */
 import { REPO } from './content.ts';
 import type { Page } from './pages.tsx';
+import { MINIMAL } from './snippets.ts';
 
 const HELPS: [title: string, problem: string, answer: string][] = [
   [
@@ -14,7 +15,7 @@ const HELPS: [title: string, problem: string, answer: string][] = [
     'Token-bucket limits per route and client, shared across instances with Redis.',
   ],
   [
-    'Caching that is careful',
+    'Safe response caching',
     'The same read hits your database again and again.',
     'Successful GETs are cached briefly; private responses are never shared.',
   ],
@@ -29,7 +30,7 @@ const HELPS: [title: string, problem: string, answer: string][] = [
     'Calls stop for a moment, then resume when a probe succeeds.',
   ],
   [
-    'Answers, not guesses',
+    'Metrics, logs and a dashboard',
     'Something is slow and nobody knows where.',
     'Metrics, one log line per request, request ids and a read-only dashboard.',
   ],
@@ -37,7 +38,10 @@ const HELPS: [title: string, problem: string, answer: string][] = [
 
 const STEPS: [title: string, text: string][] = [
   ['Describe your API', 'Write the address of your API and the paths to expose in one YAML file.'],
-  ['Start the gateway', 'Run one container next to your service. No database needed.'],
+  [
+    'Start the gateway',
+    'Build the image once, then run one container next to your service. No database needed.',
+  ],
   ['Point clients at it', 'They call port 8080 with their key. Your API code does not change.'],
 ];
 
@@ -102,10 +106,24 @@ export const home: Page = {
             <a className="button" href="/get-started/">
               Set it up
             </a>
-            <a className="button ghost" href="/docs/quickstart/">
-              Quickstart
+            <a className="textlink" href="/docs/quickstart/">
+              Read the quickstart
             </a>
           </p>
+          <div className="hero-code">
+            <figure>
+              <figcaption>routes.yaml</figcaption>
+              <pre tabIndex={0}>
+                <code>{MINIMAL}</code>
+              </pre>
+            </figure>
+            <figure>
+              <figcaption>Then call your API through the gateway</figcaption>
+              <pre tabIndex={0}>
+                <code>{'curl -i http://localhost:8080/api/ \\\n  -H "x-api-key: YOUR_KEY"'}</code>
+              </pre>
+            </figure>
+          </div>
           <Diagram />
         </div>
       </section>

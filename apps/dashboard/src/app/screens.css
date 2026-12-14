@@ -202,3 +202,16 @@
   background: var(--pg-gray-50);
   font-size: 0.8125rem;
 }
+
+@media (max-width: 760px) {
+  .pg-screen__header,
+  .pg-refresh,
+  .pg-panel__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pg-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}

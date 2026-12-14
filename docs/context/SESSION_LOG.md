@@ -547,3 +547,10 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 - Cookie requests now bypass the cache and single-flight (ADR-0069); unit + gateway test + mutation `cache-with-cookie`.
 - Setup guide: HEAD on reads, optional unauthenticated OPTIONS route for CORS preflights, optional Authorization
   forwarding, "path to try" field, cache staleness hint; docs Caching text updated. 905 tests, 156 mutations, site check green.
+
+## 2026-12-14 — specialist agent team and audit wave 1 (in progress)
+- Added `.claude/agents/{backend-engineer,frontend-designer,qa-tester,security-reviewer,ux-reviewer,docs-writer}.md` and the
+  manager playbook `.claude/skills/orchestrate/SKILL.md` (orchestrator-worker, least-privilege tools, disjoint files, gates decide).
+- Audit wave 1 (QA, security, UX) done; writers running: frontend (UX fixes), docs (done), backend (ADR-0070 header spoofing,
+  CLI http token, playground TRUST_PROXY warning). Next: QA minors (encoded dot segments, setup guide quoting/cache bound, CLI explain/validate).
+- Nothing committed yet; gates run when writers finish.

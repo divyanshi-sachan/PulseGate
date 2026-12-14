@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-23
+- **Amended by:** ADR-0070 (client `Forwarded`, `X-Real-IP`, `X-Original-URL`, `X-Rewrite-URL` and every `X-Forwarded-*` are dropped; the end-to-end pass-through row below no longer covers them)
 - **Source:** OPEN_QUESTIONS Q16; PRD FR-01 ("forwarded according to documented rules"), NFR Security
   (trusted-proxy assumptions); tech_impl §12.10
 - **Relates to:** ADR-0009 (cache), ADR-0014 (auth), ADR-0019 (raw query), Q8 (rate-limit identity)

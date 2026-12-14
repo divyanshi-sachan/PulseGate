@@ -54,7 +54,7 @@ These come straight from the specs; violating one requires an ADR first.
   make one upstream call (single-flight, ADR-0050; never across clients, never for non-storable responses), respect
   `private`/`no-store`, never cache personalized data under a shared key, no credentials in keys.
 - **Security:** never log/label/cache raw API keys, their digests or auth headers; store only SHA-256 digests (ADR-0031); admin on its own port with an `ADMIN_TOKEN` bearer (ADR-0020);
-  upstreams only from validated config — routes reference them by `upstreamId` (ADR-0013), `baseUrl` http/https and path-only, never from requests (SSRF); raw-path forwarding with dot segments rejected (ADR-0019);
+  upstreams only from validated config — routes reference them by `upstreamId` (ADR-0013), `baseUrl` http/https and path-only, never from requests (SSRF); raw-path forwarding with dot segments and encoded `/` `\\` rejected (ADR-0019, 0071); client `Forwarded`/`X-Real-IP`/`X-Forwarded-*` dropped (ADR-0070);
   strip hop-by-hop headers and `X-API-Key` before forwarding, `Authorization` only on opt-in, `X-Forwarded-*` only from
   `server.trustedProxies` (ADR-0021); no protocol upgrades / WebSockets / CONNECT in v1, rejected with 400 (ADR-0023); request/response size limits;
   secrets only via env (`.env.example` is committed, `.env` never is).

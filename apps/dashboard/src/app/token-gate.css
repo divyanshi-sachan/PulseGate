@@ -31,3 +31,14 @@
   display: grid;
   gap: var(--pg-space-4);
 }
+
+@media (max-width: 760px) {
+  .pg-gate {
+    place-items: start center;
+    padding: var(--pg-space-3);
+  }
+
+  .pg-gate__card {
+    padding: var(--pg-space-4);
+  }
+}

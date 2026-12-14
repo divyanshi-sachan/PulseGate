@@ -109,7 +109,15 @@ export function TokenGate({ connect, onAuthenticated, notice }: TokenGateProps) 
               required
             />
             <p id={hintId} className="pg-hint">
-              The value of <code className="pg-mono">ADMIN_TOKEN</code> on the gateway.
+              The value of <code className="pg-mono">ADMIN_TOKEN</code> on the gateway. The{' '}
+              <a
+                href="https://github.com/divyanshi-sachan/PulseGate#dashboard"
+                target="_blank"
+                rel="noreferrer"
+              >
+                dashboard step of the setup instructions
+              </a>{' '}
+              shows where to find it.
             </p>
           </div>
           {problem !== undefined && (

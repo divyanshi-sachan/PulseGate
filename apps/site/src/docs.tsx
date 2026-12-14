@@ -72,14 +72,30 @@ export const docPages: DocPage[] = [
           PulseGate is a gateway you run yourself. Your clients call PulseGate; PulseGate calls your
           API and applies keys, limits, caching and failure handling on the way.
         </p>
-        <h2>Four words to know</h2>
+        <h2>Words to know</h2>
         <Rows
           head={['Word', 'Meaning']}
           rows={[
             ['upstream', 'An API of yours that PulseGate forwards to.'],
             ['route', 'A path and methods, with the rules applied to them.'],
             ['client', 'An app that calls the gateway, identified by an API key.'],
-            ['listener', 'A port: 8080 traffic, 9090 dashboard, 9091 health and metrics.'],
+            [
+              'listener',
+              'A port the gateway serves: 8080 traffic, 9090 dashboard, 9091 health and metrics.',
+            ],
+            [
+              'digest',
+              'The SHA-256 hash of an API key; the clients file stores it instead of the key.',
+            ],
+            [
+              'token bucket',
+              'A limit that refills at a steady rate, so a client can burst up to the bucket size.',
+            ],
+            [
+              'circuit breaker',
+              'A switch that pauses calls to an upstream after repeated failures.',
+            ],
+            ['single-flight', 'Simultaneous cache misses for one key make a single upstream call.'],
           ]}
         />
         <h2>Where to start</h2>
@@ -107,7 +123,8 @@ export const docPages: DocPage[] = [
         <h1>Quickstart</h1>
         <p>
           You need Docker, git and an HTTP API to protect. This example assumes it runs on your
-          computer on port 3000. No image is published yet, so you build it once.
+          computer on port 3000. No image is published yet, so you build it once. Needs git and
+          Docker; the first build takes about a minute.
         </p>
         <h2>1. Build the gateway</h2>
         <Code>{`git clone ${REPO}.git
@@ -119,16 +136,18 @@ docker build --target gateway -t pulsegate ./PulseGate`}</Code>
         <Code>{MINIMAL}</Code>
         <h2>3. Create an API key</h2>
         <p>
-          Routes require a key by default. Run this in the folder you cloned (needs Node.js 24 and
-          pnpm), or let the <a href="/get-started/">setup guide</a> create one in your browser:
+          Routes require a key by default. The easiest way is the{' '}
+          <a href="/get-started/">setup guide</a>: it creates a key in your browser and gives you a{' '}
+          <code>clients.yaml</code> with its digest. Keep the key; the gateway only stores the
+          digest.
+        </p>
+        <p>
+          Alternative: in the folder you cloned (needs Node.js 24 and pnpm), run this. It prints the
+          key once, and a block with its digest. Put that block in <code>clients.yaml</code> next to{' '}
+          <code>routes.yaml</code>.
         </p>
         <Code>{`pnpm install
 pnpm keygen --client my-app`}</Code>
-        <p>
-          It prints the key once, and a block with its digest. Put that block in{' '}
-          <code>clients.yaml</code> next to <code>routes.yaml</code>. Keep the key; the gateway only
-          stores the digest.
-        </p>
         <h2>4. Start the gateway</h2>
         <Code>{`docker run --rm --name pulsegate -p 8080:8080 \\
   --add-host=host.docker.internal:host-gateway \\
@@ -138,7 +157,8 @@ pnpm keygen --client my-app`}</Code>
   -e PULSEGATE_CLIENTS=/config/clients.yaml \\
   pulsegate`}</Code>
         <h2>5. Call your API through it</h2>
-        <Code>{`curl -i http://localhost:8080/api -H "x-api-key: <your key>"`}</Code>
+        <Code>{`curl -i http://localhost:8080/api \\
+  -H "x-api-key: <your key>"`}</Code>
         <p>
           You should see your API’s answer with <code>X-RateLimit-*</code> and{' '}
           <code>X-Request-ID</code> headers. Without the key you get 401. If you get 502 or 404, see{' '}
@@ -172,9 +192,33 @@ pnpm keygen --client my-app`}</Code>
             ['stripPrefix', 'Forward without the prefix (false).'],
             ['auth.required', 'Require an API key (true).'],
             ['rateLimit', 'capacity and refillRatePerSecond. Required.'],
+            [
+              'rateLimit.lease',
+              'Redis mode only: take size tokens per Redis call (off unless set).',
+            ],
             ['timeoutMs', 'Total deadline including retries (3000).'],
-            ['retries.maxAttempts', 'Total attempts, first included (1, no retry).'],
+            ['attemptTimeoutMs', 'Cut-off for one attempt, at most timeoutMs (not set).'],
+            ['retries.maxAttempts', 'Total attempts, first included (1, no retry; at most 10).'],
+            ['retries.baseDelayMs', 'Starting delay between attempts, before jitter (50).'],
+            ['retries.maxDelayMs', 'Longest delay between attempts (1000).'],
+            [
+              'retries.retryableStatuses',
+              'Statuses that trigger a retry: 408, 429 or 5xx ([502, 503, 504]).',
+            ],
             ['cache.enabled', 'Cache successful GET responses (false); needs ttlSeconds.'],
+            ['cache.ttlSeconds', 'How long an entry lives, 1 to 86400. Required when enabled.'],
+            [
+              'cache.scope',
+              'client keeps entries per API client; shared uses one for all (client).',
+            ],
+            ['cache.maxResponseBytes', 'Largest response that is cached (262144).'],
+            [
+              'cache.varyHeaders',
+              'Request headers that split entries; not credential headers ([]).',
+            ],
+            ['cache.coalesce', 'Single-flight for simultaneous misses (true).'],
+            ['forwarding.authorization', 'Pass the Authorization header upstream (false).'],
+            ['forwarding.forwardedHost', 'Pass the original Host header upstream (false).'],
           ]}
         />
         <h2>Clients file</h2>

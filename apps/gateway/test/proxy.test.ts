@@ -56,13 +56,13 @@ describe('forwarding (ADR-0013, ADR-0019)', () => {
         res.end('created');
       },
     });
-    const response = await send(gw.port, { path: '/api/orders//a%2Fb/?x=1&x=2&y=%20' });
+    const response = await send(gw.port, { path: '/api/orders//a%20b%C3%A9%2B/?x=1&x=2&y=%20' });
 
     expect(response.status).toBe(201);
     expect(response.body).toBe('created');
     expect(response.headers['x-upstream']).toBe('yes');
     expect(response.headers['set-cookie']).toEqual(['a=1', 'b=2']);
-    expect(upstream.requests[0]?.url).toBe('/api/orders//a%2Fb/?x=1&x=2&y=%20');
+    expect(upstream.requests[0]?.url).toBe('/api/orders//a%20b%C3%A9%2B/?x=1&x=2&y=%20');
   });
 
   it('joins the upstream base path and honors stripPrefix', async () => {
@@ -78,6 +78,22 @@ describe('forwarding (ADR-0013, ADR-0019)', () => {
       '/v1/9?q=1',
       '/v1/',
     ]);
+  });
+
+  it.each([
+    '/api/orders/%2E%2E%2Fx',
+    '/api/orders/a%2Fb',
+    '/api/orders/a%5cb',
+    '/api/items/%2E%2E%2Fx',
+    '/api/items//x',
+  ])('rejects %s with 400 and never reaches the upstream (ADR-0071)', async (path) => {
+    const { upstream, gw } = await setup({
+      routes: [{}, { id: 'stripped', pathPrefix: '/api/items', stripPrefix: true }],
+    });
+    const response = await send(gw.port, { path });
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toMatchObject({ error: { code: 'BAD_REQUEST' } });
+    expect(upstream.requests).toHaveLength(0);
   });
 
   it('streams request bodies to the upstream', async () => {

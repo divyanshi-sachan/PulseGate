@@ -34,7 +34,11 @@ summary:focus-visible {
   top: var(--pg-space-3);
   z-index: 10;
   background: var(--pg-surface-card);
-  padding: var(--pg-space-2);
+  color: var(--pg-text);
+  border: 2px solid var(--pg-accent);
+  border-radius: var(--pg-radius-md);
+  padding: var(--pg-space-2) var(--pg-space-3);
+  font-weight: var(--pg-weight-semibold);
 }
 .wrap {
   max-width: 960px;
@@ -171,8 +175,49 @@ h3 {
   background: transparent;
   border-color: var(--pg-gray-600);
 }
+.button.ghost {
+  border-color: var(--pg-gray-400);
+}
 .button.ghost:hover {
+  background: var(--pg-gray-700);
+  border-color: var(--pg-gray-200);
+}
+.hero a:not(.button),
+.closing a:not(.button) {
+  color: var(--pg-blue-100);
+}
+.textlink {
+  align-self: center;
+  padding: var(--pg-space-2) var(--pg-space-3);
+}
+.hero a:focus-visible,
+.closing a:focus-visible,
+.hero pre:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--pg-gray-900),
+    0 0 0 4px var(--pg-gray-0);
+}
+.hero-code {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--pg-space-4);
+  max-width: 760px;
+  margin: var(--pg-space-6) auto 0;
+  text-align: left;
+}
+.hero-code figure {
+  margin: 0;
+  min-width: 0;
+}
+.hero-code figcaption {
+  color: var(--pg-gray-300);
+  font-size: var(--pg-text-sm);
+}
+.hero-code pre {
+  margin: var(--pg-space-1) 0 0;
   background: var(--pg-gray-800);
+  border: 1px solid var(--pg-gray-700);
+  height: calc(100% - 2rem);
 }
 .diagram {
   display: block;
@@ -399,12 +444,39 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  background: var(--pg-gray-100);
+  border-color: var(--pg-gray-300);
+  color: var(--pg-gray-600);
+  cursor: not-allowed;
 }
 button.button {
   background: var(--pg-accent);
   color: var(--pg-text-inverse);
+}
+button.button:disabled {
+  background: var(--pg-gray-600);
+  border-color: var(--pg-gray-600);
+  color: var(--pg-gray-0);
+}
+.steps-list {
+  padding-left: var(--pg-space-5);
+}
+.setup fieldset {
+  border: 0;
+  margin: 0 0 var(--pg-space-4);
+  padding: 0;
+}
+.setup legend {
+  padding: 0;
+  margin-bottom: var(--pg-space-2);
+  font-weight: var(--pg-weight-medium);
+}
+.hint {
+  color: var(--pg-text-muted);
+  font-size: var(--pg-text-sm);
+}
+.copy-state {
+  color: var(--pg-text-muted);
 }
 .scenarios {
   display: flex;
@@ -452,7 +524,8 @@ button.button {
   border-color: var(--pg-danger);
 }
 .field small {
-  color: var(--pg-text-subtle);
+  display: block;
+  color: var(--pg-text-muted);
 }
 .field small.wrong {
   color: var(--pg-danger);
@@ -505,6 +578,16 @@ footer a {
 }
 
 @media (max-width: 760px) {
+  .top {
+    position: static;
+  }
+  .top .wrap {
+    padding-top: var(--pg-space-2);
+    padding-bottom: var(--pg-space-2);
+  }
+  .top nav {
+    gap: var(--pg-space-4);
+  }
   .two,
   .docs,
   .setup {

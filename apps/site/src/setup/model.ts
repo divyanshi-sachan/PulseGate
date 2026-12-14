@@ -72,10 +72,15 @@ export function problems(a: Answers): Partial<Record<keyof Answers, string>> {
   if (a.testPath !== '' && !/^\/[^\s]*$/.test(a.testPath)) {
     out.testPath = 'Start with / and leave out spaces.';
   }
-  if (!Number.isInteger(a.capacity) || a.capacity < 1) out.capacity = 'A whole number, at least 1.';
-  if (!(a.refillPerSecond > 0)) out.refillPerSecond = 'More than 0.';
-  if (!Number.isInteger(a.cacheSeconds) || a.cacheSeconds < 0) {
-    out.cacheSeconds = 'A whole number, 0 to turn caching off.';
+  if (Number.isNaN(a.capacity)) out.capacity = 'Enter a number.';
+  else if (!Number.isInteger(a.capacity) || a.capacity < 1) {
+    out.capacity = 'A whole number, at least 1.';
+  }
+  if (Number.isNaN(a.refillPerSecond)) out.refillPerSecond = 'Enter a number.';
+  else if (!(a.refillPerSecond > 0)) out.refillPerSecond = 'More than 0.';
+  if (Number.isNaN(a.cacheSeconds)) out.cacheSeconds = 'Enter a number, or 0 to turn caching off.';
+  else if (!Number.isInteger(a.cacheSeconds) || a.cacheSeconds < 0 || a.cacheSeconds > 86400) {
+    out.cacheSeconds = 'A whole number from 0 (off) to 86400 (one day).';
   }
   return out;
 }
@@ -147,7 +152,7 @@ export function runCommand(a: Answers, adminToken: string): string {
 export function testCommand(a: Answers, apiKey: string): string {
   const path = a.testPath === '' ? a.pathPrefix : a.testPath;
   const header = a.auth ? ` \\\n  -H "x-api-key: ${apiKey}"` : '';
-  return `curl -i http://localhost:8080${path}${header}`;
+  return `curl -i 'http://localhost:8080${path.replaceAll("'", '%27')}'${header}`;
 }
 
 const base64url = (bytes: Uint8Array) =>

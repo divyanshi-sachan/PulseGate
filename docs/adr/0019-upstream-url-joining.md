@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-23
 - **Source:** ADR-0017 follow-up (base-path joining); tech_impl §8, §12.4
+- **Amended by:** ADR-0071 (encoded `/` and `\` are rejected, so the `a%2Fb` example row no longer forwards; stripped `//` is rejected)
 - **Refines:** ADR-0013 rule 3 (`baseUrl` validation), ADR-0017 rules 4–5
 
 ## Context

@@ -1,5 +1,5 @@
 /** The interactive part of /get-started/. Everything is generated in the browser; nothing is sent to a server. */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BUILD_COMMAND,
@@ -20,31 +20,56 @@ type FlagKey =
   'stripPrefix' | 'writes' | 'auth' | 'retry' | 'dashboard' | 'browser' | 'forwardAuth';
 
 function File({ name, text }: { name: string; text: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState('');
+  const pre = useRef<HTMLPreElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const announce = (message: string) => {
+    setState(message);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setState('');
+    }, 2500);
+  };
   const copy = () => {
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-      }, 1500);
-    });
+    const fallback = () => {
+      const node = pre.current;
+      if (node !== null) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        node.focus();
+      }
+      announce('Press Ctrl+C to copy');
+    };
+    if (typeof navigator.clipboard === 'undefined') {
+      fallback();
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      announce('Copied');
+    }, fallback);
   };
   return (
     <figure className="file">
       <figcaption>
         <span>{name}</span>
         <span>
+          <span className="copy-state" aria-live="polite">
+            {state}
+          </span>
           {name.endsWith('.yaml') ? (
             <a href={`data:text/yaml;charset=utf-8,${encodeURIComponent(text)}`} download={name}>
               Download
             </a>
           ) : null}
           <button type="button" onClick={copy}>
-            {copied ? 'Copied' : 'Copy'}
+            Copy
           </button>
         </span>
       </figcaption>
-      <pre tabIndex={0}>
+      <pre tabIndex={0} ref={pre}>
         <code>{text}</code>
       </pre>
     </figure>
@@ -68,18 +93,26 @@ function Setup() {
     setAnswers((old) => ({ ...old, ...change }));
   };
 
+  const prefix = useId();
+  const describe = (key: string) => `${prefix}-${key}`;
+  const hintOrError = (key: keyof Answers, hint: string) => (
+    <small id={describe(key)} className={wrong[key] === undefined ? '' : 'wrong'}>
+      {wrong[key] === undefined ? hint : `Error: ${wrong[key]}`}
+    </small>
+  );
   const text = (key: TextKey, label: string, hint: string) => (
     <label className="field">
       <span>{label}</span>
       <input
         value={answers[key]}
         aria-invalid={wrong[key] !== undefined}
+        aria-describedby={describe(key)}
         onChange={(event) => {
           set({ [key]: event.target.value });
         }}
         spellCheck={false}
       />
-      <small className={wrong[key] === undefined ? '' : 'wrong'}>{wrong[key] ?? hint}</small>
+      {hintOrError(key, hint)}
     </label>
   );
   const number = (key: NumberKey, label: string, hint: string) => (
@@ -89,13 +122,16 @@ function Setup() {
         type="number"
         min={0}
         step="any"
-        value={String(answers[key])}
+        value={Number.isNaN(answers[key]) ? '' : String(answers[key])}
         aria-invalid={wrong[key] !== undefined}
+        aria-describedby={describe(key)}
         onChange={(event) => {
-          set({ [key]: Number(event.target.value) });
+          set({
+            [key]: event.target.value.trim() === '' ? Number.NaN : Number(event.target.value),
+          });
         }}
       />
-      <small className={wrong[key] === undefined ? '' : 'wrong'}>{wrong[key] ?? hint}</small>
+      {hintOrError(key, hint)}
     </label>
   );
   const flag = (key: FlagKey, label: string) => (
@@ -119,40 +155,57 @@ function Setup() {
           event.preventDefault();
         }}
       >
-        <h2>1. Your API</h2>
+        <h2>Your API</h2>
         {text(
           'upstreamUrl',
           'Where your API runs',
           'From Docker, host.docker.internal means this computer.',
         )}
         {text('pathPrefix', 'Path to expose', 'Requests under this path go to your API.')}
-        {flag('stripPrefix', 'Remove that path before forwarding')}
-        {flag('writes', 'Also allow POST, PUT, PATCH and DELETE')}
-        {flag(
-          'browser',
-          'Pages on another website call it from the browser (lets CORS preflights through)',
-        )}
-        {flag('forwardAuth', 'My API has its own logins: pass the Authorization header on')}
         {text(
           'testPath',
           'A path to try',
           'A real page of your API, such as /api/books. Empty uses the path above.',
         )}
-        <h2>2. Protection</h2>
-        {flag('auth', 'Require an API key')}
+        <fieldset>
+          <legend>What to forward</legend>
+          {flag('stripPrefix', 'Remove that path before forwarding')}
+          {flag('writes', 'Also allow POST, PUT, PATCH and DELETE')}
+          {flag(
+            'browser',
+            'Pages on another website call it from the browser (lets CORS preflights through)',
+          )}
+          {flag('forwardAuth', 'My API has its own logins: pass the Authorization header on')}
+        </fieldset>
+        <h2>Protection</h2>
+        <fieldset>
+          <legend>Access</legend>
+          {flag('auth', 'Require an API key')}
+        </fieldset>
         {answers.auth
           ? text('clientId', 'Name of the calling app', 'Used in logs and limits.')
           : null}
-        {number('capacity', 'Burst size', 'Requests allowed at once, per client.')}
-        {number('refillPerSecond', 'Sustained requests per second', 'How fast the burst refills.')}
-        <h2>3. Reliability and visibility</h2>
-        {flag('retry', 'Retry failed reads once')}
+        {number(
+          'capacity',
+          'Max requests in a burst',
+          'How many requests one client can send at once before being slowed down.',
+        )}
+        {number(
+          'refillPerSecond',
+          'Requests per second per client (steady)',
+          'The long-run rate each client may keep up; the burst above refills at this speed.',
+        )}
+        <h2>Reliability and visibility</h2>
         {number(
           'cacheSeconds',
           'Cache reads for (seconds)',
-          '0 turns caching off. Changes you save show up only after this many seconds.',
+          'Repeat GET requests within this many seconds are answered without calling your API; saved changes appear after that time. 0 turns caching off.',
         )}
-        {flag('dashboard', 'Turn on the dashboard (this computer only)')}
+        <fieldset>
+          <legend>Options</legend>
+          {flag('retry', 'Retry failed reads once')}
+          {flag('dashboard', 'Turn on the dashboard (this computer only)')}
+        </fieldset>
       </form>
       <section aria-label="Your files and commands">
         <p role="status">{error}</p>
@@ -160,9 +213,10 @@ function Setup() {
           <p>Fix the highlighted fields to see your files.</p>
         ) : (
           <>
-            <h2>Build the gateway</h2>
+            <h2>1. Build the gateway</h2>
+            <p>Needs git and Docker. The first build takes about a minute.</p>
             <File name="terminal" text={BUILD_COMMAND} />
-            <h2>Save these files in one folder</h2>
+            <h2>2. Save these files in one folder</h2>
             <File name="routes.yaml" text={routesYaml(answers)} />
             {answers.auth ? (
               <>
@@ -175,12 +229,21 @@ function Setup() {
                 <button type="button" onClick={generate}>
                   New key
                 </button>
+                <p className="hint">
+                  New key replaces the key above and the digest in clients.yaml, so save both again.
+                  The key you had stops working.
+                </p>
               </>
             ) : null}
-            <h2>Start it, from that folder</h2>
+            <h2>3. Start it, from that folder</h2>
             <File name="terminal" text={runCommand(answers, secrets.adminToken)} />
-            <h2>Send a request</h2>
+            <h2>4. Send a request</h2>
             <File name="second terminal" text={testCommand(answers, secrets.apiKey)} />
+            <p>
+              Expect <strong>200</strong> with <code>X-RateLimit</code> headers;{' '}
+              <strong>401</strong> means a wrong key; <strong>502</strong> means the gateway cannot
+              reach your API. See <a href="/docs/errors/">every error and what to do</a>.
+            </p>
             {answers.dashboard ? (
               <>
                 <p>
@@ -188,6 +251,7 @@ function Setup() {
                   and paste this token.
                 </p>
                 <File name="dashboard token" text={secrets.adminToken} />
+                <p className="hint">Never expose port 9090 beyond this computer.</p>
               </>
             ) : null}
           </>

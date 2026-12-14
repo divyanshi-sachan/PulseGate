@@ -51,6 +51,11 @@ export class RouteRegistry {
     let forwardedPath = rawPath;
     if (route.stripPrefix && route.pathPrefix !== '/') {
       forwardedPath = rawPath.slice(route.pathPrefix.length) || '/';
+      if (forwardedPath.startsWith('//')) {
+        throw new GatewayError('BAD_REQUEST', {
+          publicMessage: 'Request path must not start with an empty segment after the route prefix',
+        });
+      }
     }
     return { route, forwardedPath };
   }

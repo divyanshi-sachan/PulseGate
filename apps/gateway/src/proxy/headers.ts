@@ -22,9 +22,17 @@ const GATEWAY_OWNED_REQUEST_HEADERS = new Set([
   'x-forwarded-for',
   'x-forwarded-proto',
   'x-forwarded-host',
+  // Client-asserted identity/location headers an upstream might trust (ADR-0070).
+  'forwarded',
+  'x-real-ip',
+  'x-original-url',
+  'x-rewrite-url',
   // undici rejects Expect; Node already answered any 100-continue.
   'expect',
 ]);
+
+/** Any other `x-forwarded-*` the client sends (port, server, prefix, ...) is dropped; the gateway sets its own (ADR-0070). */
+const FORWARDED_PREFIX = 'x-forwarded-';
 
 const VALID_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/;
 
@@ -65,6 +73,7 @@ export function buildUpstreamHeaders(
     if (HOP_BY_HOP.has(name) || listed.has(name) || GATEWAY_OWNED_REQUEST_HEADERS.has(name)) {
       continue;
     }
+    if (name.startsWith(FORWARDED_PREFIX)) continue;
     if (name === 'authorization' && !context.route.forwarding.authorization) continue;
     out[name] = value;
   }

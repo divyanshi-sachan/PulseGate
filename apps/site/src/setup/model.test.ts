@@ -63,10 +63,24 @@ describe('setup guide output', () => {
     expect(problems({ ...DEFAULTS, testPath: 'books' }).testPath).toBeDefined();
   });
 
+  it('quotes the test URL and bounds the cache time to what the schema accepts', () => {
+    expect(testCommand({ ...DEFAULTS, testPath: '/a?x=1&y=2' }, 'k')).toContain(
+      "'http://localhost:8080/a?x=1&y=2'",
+    );
+    expect(problems({ ...DEFAULTS, cacheSeconds: 86401 }).cacheSeconds).toBeDefined();
+    expect(problems({ ...DEFAULTS, cacheSeconds: 86400 }).cacheSeconds).toBeUndefined();
+  });
+
   it('publishes the admin port on loopback only', () => {
     const command = runCommand({ ...DEFAULTS, dashboard: true }, 't');
     expect(command).toContain('-p 127.0.0.1:9090:9090');
     expect(runCommand(DEFAULTS, 't')).not.toContain('9090');
+  });
+
+  it('asks for a number when a number field is empty', () => {
+    for (const key of ['capacity', 'refillPerSecond', 'cacheSeconds'] as const) {
+      expect(problems({ ...DEFAULTS, [key]: Number.NaN })[key]).toMatch(/Enter a number/);
+    }
   });
 
   it('rejects addresses the gateway would reject', () => {

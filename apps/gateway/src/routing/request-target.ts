@@ -7,6 +7,7 @@ export interface RequestTarget {
   rawQuery: string;
 }
 
+const ENCODED_SEPARATOR = /%(?:2f|5c)/i;
 const VALID_PERCENT_ENCODING = /%(?![0-9A-Fa-f]{2})/;
 
 function badRequest(publicMessage: string): GatewayError {
@@ -30,6 +31,9 @@ export function parseRequestTarget(rawUrl: string): RequestTarget {
   }
   if (VALID_PERCENT_ENCODING.test(rawPath) || VALID_PERCENT_ENCODING.test(rawQuery)) {
     throw badRequest('Request target contains invalid percent-encoding');
+  }
+  if (ENCODED_SEPARATOR.test(rawPath)) {
+    throw badRequest('Request path must not contain an encoded "/" or "\\" (%2F, %5C)');
   }
   for (const segment of rawPath.split('/')) {
     const decodedDots = segment.replace(/%2e/gi, '.');

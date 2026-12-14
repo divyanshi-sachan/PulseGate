@@ -53,6 +53,22 @@ function Playground() {
   const [view, setView] = useState<View | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [backend, setBackend] = useState<'checking' | 'up' | 'down'>('checking');
+
+  useEffect(() => {
+    let stopped = false;
+    fetch('/api/pool')
+      .then(async (response) => {
+        const data = (await response.json().catch(() => null)) as unknown;
+        if (!stopped) setBackend(response.ok && data !== null ? 'up' : 'down');
+      })
+      .catch(() => {
+        if (!stopped) setBackend('down');
+      });
+    return () => {
+      stopped = true;
+    };
+  }, []);
 
   const attempt = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
@@ -106,19 +122,53 @@ function Playground() {
 
   const latest = runs[0];
   const last = latest?.replies.at(-1);
+  if (backend === 'down' && set === null) {
+    return (
+      <section aria-label="Playground">
+        <h2>Run the playground yourself</h2>
+        <p>
+          No hosted playground is reachable from this page. It runs on your computer in three steps.
+        </p>
+        <ol className="steps-list">
+          <li>
+            Install Node 24, pnpm 11 and Docker, then clone the repository and run{' '}
+            <code>pnpm install</code>.
+          </li>
+          <li>
+            Start it with <code>pnpm dev:playground</code>.
+          </li>
+          <li>
+            Open <a href="http://localhost:4100/playground/">localhost:4100/playground/</a>. Stop it
+            with <code>pnpm playground:down</code>.
+          </li>
+        </ol>
+      </section>
+    );
+  }
   return (
-    <section aria-label="Playground">
+    <section aria-label="Playground" aria-busy={busy || backend === 'checking'}>
       <p>
-        <button type="button" className="button" onClick={() => void start()} disabled={busy}>
-          {set === null ? 'Start a session' : 'Reset: get a fresh sandbox'}
-        </button>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void start()}
+          disabled={busy || backend === 'checking'}
+        >
+          {busy
+            ? 'Running...'
+            : backend === 'checking'
+              ? 'Checking...'
+              : set === null
+                ? 'Start a session'
+                : 'Reset: get a fresh sandbox'}
+        </button>{' '}
         {set === null ? null : <span>Sandbox {set.id}</span>}
       </p>
-      <p role="status">{message}</p>
+      <p role="status">{busy ? 'Running...' : message}</p>
       {set === null ? null : (
         <>
           <h2>Scenarios</h2>
-          <p className="scenarios">
+          <div className="scenarios" role="group" aria-label="Scenarios">
             {SCENARIOS.map((scenario) => (
               <button
                 type="button"
@@ -129,7 +179,7 @@ function Playground() {
                 {scenario.label}
               </button>
             ))}
-          </p>
+          </div>
           {latest === undefined || last === undefined ? null : (
             <>
               <h2>What just happened?</h2>
@@ -151,6 +201,7 @@ function Playground() {
               <h2>Your sandbox, live</h2>
               <p>Updated {new Date(view.at).toLocaleTimeString()}.</p>
               <table>
+                <caption>Counters and upstream state in your sandbox</caption>
                 <tbody>
                   {totals(view.samples).map(([label, value]) => (
                     <tr key={label}>

@@ -83,3 +83,42 @@
 .pg-skip-link:focus {
   top: var(--pg-space-2);
 }
+
+@media (max-width: 760px) {
+  .pg-shell__header {
+    position: static;
+  }
+
+  .pg-shell__bar {
+    flex-wrap: wrap;
+    gap: var(--pg-space-2);
+    padding: var(--pg-space-2) var(--pg-space-3);
+  }
+
+  .pg-shell__spacer {
+    display: none;
+  }
+
+  .pg-shell__brand {
+    flex: 1;
+  }
+
+  .pg-nav {
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+  }
+
+  .pg-nav ul {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+
+  .pg-nav__link {
+    white-space: nowrap;
+  }
+
+  .pg-shell__main {
+    padding: var(--pg-space-3);
+  }
+}

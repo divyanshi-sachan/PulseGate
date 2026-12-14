@@ -28,8 +28,8 @@ function codeOf(fn: () => unknown): string | undefined {
 
 describe('parseRequestTarget (ADR-0019)', () => {
   it('splits path and query without decoding', () => {
-    expect(parseRequestTarget('/api/orders/a%2Fb?x=1&x=2')).toEqual({
-      rawPath: '/api/orders/a%2Fb',
+    expect(parseRequestTarget('/api/orders/a%20b%C3%A9%2B?x=1&x=2')).toEqual({
+      rawPath: '/api/orders/a%20b%C3%A9%2B',
       rawQuery: 'x=1&x=2',
     });
     expect(parseRequestTarget('/api/orders?')).toEqual({ rawPath: '/api/orders', rawQuery: '' });
@@ -47,8 +47,22 @@ describe('parseRequestTarget (ADR-0019)', () => {
     'http://evil/api/orders',
     '*',
     '/api\\orders',
+    '/c/%2E%2E%2Fx',
+    '/c/%2e%2e%2fx',
+    '/c/a%2Fb',
+    '/c/a%2fb',
+    '/c/a%5Cb',
+    '/c/a%5cb',
+    '/c/%2E%2E%5Cx',
   ])('rejects %s with 400', (url) => {
     expect(codeOf(() => parseRequestTarget(url))).toBe('BAD_REQUEST');
+  });
+
+  it('does not apply the encoded-separator rule to the query string', () => {
+    expect(parseRequestTarget('/api/orders?x=a%2Fb')).toEqual({
+      rawPath: '/api/orders',
+      rawQuery: 'x=a%2Fb',
+    });
   });
 
   it('allows dots inside segments and preserves duplicate or trailing slashes', () => {
@@ -56,6 +70,28 @@ describe('parseRequestTarget (ADR-0019)', () => {
       rawPath: '/api/v1.2/..x/x..//',
       rawQuery: '',
     });
+  });
+});
+
+describe('stripPrefix and empty segments (ADR-0071)', () => {
+  const registry = routes(
+    { id: 'strip', pathPrefix: '/c', methods: ['GET'], stripPrefix: true },
+    { id: 'keep', pathPrefix: '/k', methods: ['GET'] },
+  );
+
+  it('rejects a stripped path that would start with an empty segment', () => {
+    expect(codeOf(() => registry.match('GET', '/c//x'))).toBe('BAD_REQUEST');
+    expect(codeOf(() => registry.match('GET', '/c///'))).toBe('BAD_REQUEST');
+  });
+  it('still forwards normal stripped, unstripped and doubled-slash paths', () => {
+    expect(registry.match('GET', '/c/x//').forwardedPath).toBe('/x//');
+    expect(registry.match('GET', '/c').forwardedPath).toBe('/');
+    expect(registry.match('GET', '/c/').forwardedPath).toBe('/');
+    expect(registry.match('GET', '/k//x').forwardedPath).toBe('/k//x');
+  });
+  it('lets encoded characters other than separators through', () => {
+    const { rawPath } = parseRequestTarget('/c/a%20b/%C3%A9/%2B');
+    expect(registry.match('GET', rawPath).forwardedPath).toBe('/a%20b/%C3%A9/%2B');
   });
 });
 

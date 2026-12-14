@@ -54,6 +54,6 @@ export const CLIENTS = `clients:
     enabled: true
     keys:
       - id: '2026-a'
-        sha256: '0000000000000000000000000000000000000000000000000000000000000000'
+        sha256: '0000000000000000000000000000000000000000000000000000000000000000' # placeholder: use the digest from the setup guide or pnpm keygen
         expiresAt: '2027-01-01T00:00:00Z'
 `;

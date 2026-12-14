@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -50,6 +50,15 @@ export async function run(argv: readonly string[], io: CliIo): Promise<number> {
   }
 }
 
+async function requireFile(path: string): Promise<void> {
+  try {
+    if ((await stat(path)).isFile()) return;
+  } catch {
+    // falls through to the same message
+  }
+  throw new AdminClientError(`file not found: ${path}`);
+}
+
 async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
   const [command, ...rest] = argv;
   const { values, positionals } = parseArgs({
@@ -76,6 +85,7 @@ async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
     case 'validate': {
       const [path] = positionals;
       if (path === undefined) break;
+      await requireFile(path);
       const config = await loadConfigFile(path);
       if (values.clients !== undefined) {
         assertClientsForAuth(config, await loadClientsFile(values.clients), values.clients);
@@ -133,7 +143,7 @@ async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
       return 0;
     }
     case 'explain': {
-      const found = explainError(positionals[0] ?? '');
+      const found = explainError((positionals[0] ?? '').toUpperCase());
       if (found === undefined) {
         io.err('unknown error code');
         return 1;

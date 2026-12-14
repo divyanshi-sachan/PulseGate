@@ -7,6 +7,7 @@ import {
   systemClock,
 } from '@pulsegate/playground-core';
 import { createPlaygroundApi } from './app.ts';
+import { proxyTrustWarning } from './trust-warning.ts';
 import { loadStaticFiles } from './static-files.ts';
 
 function required(name: string): string {
@@ -54,10 +55,11 @@ const api = createPlaygroundApi({
   ...(staticDir === undefined ? {} : { static: loadStaticFiles(staticDir) }),
 });
 
-await api.app.listen({
-  host: process.env['HOST'] ?? '127.0.0.1',
-  port: Number(process.env['PORT'] ?? '4100'),
-});
+const host = process.env['HOST'] ?? '127.0.0.1';
+const warning = proxyTrustWarning(host, trustProxy);
+if (warning !== undefined) api.app.log.warn(warning);
+
+await api.app.listen({ host, port: Number(process.env['PORT'] ?? '4100') });
 
 /** No lease is granted before every set has been read; a restarted gateway is picked up the same way. */
 let verifying = false;
