@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { GATEWAY_ERRORS, type GatewayErrorCode } from '../../../packages/shared/src/errors.ts';
 import { REPO } from './content.ts';
+import { PULL_COMMAND } from './setup/model.ts';
 import { CLIENTS, FULL_ROUTE, MINIMAL, REDIS } from './snippets.ts';
 
 export const Code = ({ children }: { children: string }) => (
@@ -122,13 +123,16 @@ export const docPages: DocPage[] = [
       <>
         <h1>Quickstart</h1>
         <p>
-          You need Docker, git and an HTTP API to protect. This example assumes it runs on your
-          computer on port 3000. No image is published yet, so you build it once. Needs git and
-          Docker; the first build takes about a minute.
+          You need Docker and an HTTP API to protect. This example assumes it runs on your computer
+          on port 3000. The gateway is a published image, so there is nothing to clone or build.
         </p>
-        <h2>1. Build the gateway</h2>
-        <Code>{`git clone ${REPO}.git
-docker build --target gateway -t pulsegate ./PulseGate`}</Code>
+        <h2>1. Get the gateway</h2>
+        <Code>{PULL_COMMAND}</Code>
+        <p>
+          Prefer to build it yourself? Clone the repository and run{' '}
+          <code>docker build --target gateway -t pulsegate .</code>, then use <code>pulsegate</code>{' '}
+          as the image name below.
+        </p>
         <h2>2. Describe your API</h2>
         <p>
           In a new folder, save this as <code>routes.yaml</code>:

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BUILD_COMMAND,
+  PULL_COMMAND,
   clientsYaml,
   DEFAULTS,
   newSecrets,
@@ -213,9 +214,14 @@ function Setup() {
           <p>Fix the highlighted fields to see your files.</p>
         ) : (
           <>
-            <h2>1. Build the gateway</h2>
-            <p>Needs git and Docker. The first build takes about a minute.</p>
-            <File name="terminal" text={BUILD_COMMAND} />
+            <h2>1. Get the gateway</h2>
+            <p>Needs Docker. This downloads the published image.</p>
+            <File name="terminal" text={PULL_COMMAND} />
+            <details>
+              <summary>Or build it from source (needs git; about a minute)</summary>
+              <File name="terminal" text={BUILD_COMMAND} />
+              <p>Then replace the image name in the command below with pulsegate.</p>
+            </details>
             <h2>2. Save these files in one folder</h2>
             <File name="routes.yaml" text={routesYaml(answers)} />
             {answers.auth ? (

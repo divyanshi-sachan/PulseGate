@@ -559,3 +559,6 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 - Wave 1 (commit 315723a): header drop (ADR-0070), encoded separators (ADR-0071), CLI/playground hardening, UX + docs fixes.
 - Wave 2: config input hardening (ADR-0072: host placeholders, YAML errors, 5 MiB cap), MCP JSON-RPC codes. Gates: 939 tests
   with Redis, 166 mutations, site check, e2e (wave 1). Remaining: no-clone install needs owner approval to publish.
+
+## 2026-12-14 — v0.1.0 image published
+- Tagged v0.1.0; image on ghcr verified by anonymous pull and health check. Guide/docs switched to `docker pull`. CLI not on npm yet (needs NPM_TOKEN).

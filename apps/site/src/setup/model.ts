@@ -129,6 +129,11 @@ export function clientsYaml(a: Answers, sha256: string): string {
   ].join('\n');
 }
 
+export const IMAGE = 'ghcr.io/divyanshi-sachan/pulsegate:0.1.0';
+
+export const PULL_COMMAND = `docker pull ${IMAGE}`;
+
+/** For people who prefer to build from source instead of pulling the published image. */
 export const BUILD_COMMAND = `git clone https://github.com/divyanshi-sachan/PulseGate.git
 docker build --target gateway -t pulsegate ./PulseGate`;
 
@@ -145,7 +150,7 @@ export function runCommand(a: Answers, adminToken: string): string {
           '-e PULSEGATE_CLIENTS=/config/clients.yaml',
         ]
       : []),
-    'pulsegate',
+    IMAGE,
   ].join(' \\\n  ');
 }
 

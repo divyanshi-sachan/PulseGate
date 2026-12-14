@@ -254,7 +254,10 @@ export const SITE_RULES: PageRule[] = [
   },
   { path: '/roadmap/', mustContain: ['Planned'] },
   { path: '/docs/', mustContain: ['Quickstart'] },
-  { path: '/docs/quickstart/', mustContain: ['docker build', 'curl -i'] },
+  {
+    path: '/docs/quickstart/',
+    mustContain: ['docker pull', 'ghcr.io/divyanshi-sachan/pulsegate', 'curl -i'],
+  },
   { path: '/docs/configuration/', mustContain: ['PULSEGATE_CONFIG', 'rateLimit'] },
   { path: '/docs/deployment/', mustContain: ['TLS', 'No release is tagged yet'] },
   { path: '/docs/errors/', mustContain: ['CIRCUIT_OPEN', 'UPSTREAM_TIMEOUT'] },
