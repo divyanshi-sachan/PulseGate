@@ -554,3 +554,8 @@ Format: date · goal · what changed · decisions (ADR links) · open threads.
 - Audit wave 1 (QA, security, UX) done; writers running: frontend (UX fixes), docs (done), backend (ADR-0070 header spoofing,
   CLI http token, playground TRUST_PROXY warning). Next: QA minors (encoded dot segments, setup guide quoting/cache bound, CLI explain/validate).
 - Nothing committed yet; gates run when writers finish.
+
+## 2026-12-14 — agent waves 1 and 2 delivered
+- Wave 1 (commit 315723a): header drop (ADR-0070), encoded separators (ADR-0071), CLI/playground hardening, UX + docs fixes.
+- Wave 2: config input hardening (ADR-0072: host placeholders, YAML errors, 5 MiB cap), MCP JSON-RPC codes. Gates: 939 tests
+  with Redis, 166 mutations, site check, e2e (wave 1). Remaining: no-clone install needs owner approval to publish.

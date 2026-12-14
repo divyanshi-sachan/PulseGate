@@ -88,6 +88,12 @@ const baseUrl = z.string().transform((value, ctx) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     problems.push(`protocol "${url.protocol}" is not allowed; use http or https (ADR-0013)`);
   }
+  const hostname = url.hostname.startsWith('[') ? url.hostname.slice(1, -1) : url.hostname;
+  if (/\$|\{|\}/.test(value) || !/^[A-Za-z0-9._:-]+$/.test(hostname)) {
+    problems.push(
+      'contains characters that cannot be in a host name; environment variables are not interpolated in the configuration; write the real host (ADR-0072)',
+    );
+  }
   if (url.username !== '' || url.password !== '') {
     problems.push('must not contain credentials (user:pass@); supply secrets via env (ADR-0019)');
   }

@@ -10,6 +10,8 @@ export { ConfigError, type ConfigIssue } from './errors.ts';
 export {
   formatFromPath,
   loadClientsFile,
+  MAX_CONFIG_FILE_BYTES,
+  type ConfigFileReader,
   loadConfigFile,
   parseClients,
   parseConfig,

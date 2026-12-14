@@ -130,7 +130,6 @@ const requestSchema = z.looseObject({
   jsonrpc: z.literal('2.0'),
   id: z.union([z.string(), z.number()]).optional(),
   method: z.string(),
-  params: z.looseObject({}).optional(),
 });
 
 const PROTOCOL_VERSION = '2025-06-18';
@@ -166,14 +165,29 @@ export function createServer({ admin }: McpServerOptions) {
   /** One line in, one line (or nothing, for notifications) out. */
   return async function handle(line: string): Promise<string | undefined> {
     const reply = (id: unknown, body: object) => JSON.stringify({ jsonrpc: '2.0', id, ...body });
-    let message: z.output<typeof requestSchema>;
+    let raw: unknown;
     try {
-      message = requestSchema.parse(JSON.parse(line));
+      raw = JSON.parse(line);
     } catch {
       return reply(null, { error: { code: -32700, message: 'parse error' } });
     }
-    const { id, method, params = {} } = message;
+    const invalid = (id: unknown) =>
+      reply(id, { error: { code: -32600, message: 'invalid request' } });
+    if (Array.isArray(raw) || typeof raw !== 'object' || raw === null) return invalid(null);
+    const rawId = (raw as { id?: unknown }).id;
+    const usableId = typeof rawId === 'string' || typeof rawId === 'number' ? rawId : null;
+    const parsed = requestSchema.safeParse(raw);
+    if (!parsed.success) return invalid(usableId);
+    const { id, method } = parsed.data;
+    const rawParams = (raw as { params?: unknown }).params;
     if (id === undefined) return undefined;
+    if (
+      rawParams !== undefined &&
+      (typeof rawParams !== 'object' || rawParams === null || Array.isArray(rawParams))
+    ) {
+      return reply(id, { error: { code: -32602, message: 'invalid params' } });
+    }
+    const params = (rawParams ?? {}) as Record<string, unknown>;
     switch (method) {
       case 'initialize':
         return reply(id, {

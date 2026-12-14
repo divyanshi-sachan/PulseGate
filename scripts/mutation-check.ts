@@ -34,6 +34,31 @@ const NON_ATOMIC_CONSUME = `    // MUTATION: non-atomic read-modify-write instea
 
 const MUTATIONS: Mutation[] = [
   {
+    id: 'config-host-placeholder-allowed',
+    guards:
+      'ADR-0072: unresolved ${VAR} placeholders in an upstream baseUrl are rejected at load time',
+    file: 'packages/config/src/schema.ts',
+    find: 'if (/\\$|\\{|\\}/.test(value) || !/^[A-Za-z0-9._:-]+$/.test(hostname)) {',
+    replace: 'if (false) {',
+    tests: ['packages/config/src/loader.test.ts'],
+  },
+  {
+    id: 'config-parse-error-escapes',
+    guards: 'ADR-0072: library parse failures (alias bomb) become ConfigError, not uncaught errors',
+    file: 'packages/config/src/loader.ts',
+    find: '      if (error instanceof ConfigError) throw error;\n      const message',
+    replace: '      throw error;\n      const message',
+    tests: ['packages/config/src/loader.test.ts'],
+  },
+  {
+    id: 'config-file-size-uncapped',
+    guards: 'ADR-0072: config and clients files over 5 MiB are refused before reading',
+    file: 'packages/config/src/loader.ts',
+    find: 'if (size > MAX_CONFIG_FILE_BYTES) {',
+    replace: 'if (false) {',
+    tests: ['packages/config/src/loader.test.ts'],
+  },
+  {
     id: 'dot-segments-allowed',
     guards: 'ADR-0019: dot segments must be rejected before routing',
     file: 'apps/gateway/src/routing/request-target.ts',

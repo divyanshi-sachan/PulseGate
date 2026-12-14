@@ -58,21 +58,22 @@ Accepted ADRs **override** the spec documents where they conflict. Create new on
 | [0051](0051-upstream-targets-and-load-balancing.md) | Upstream targets, load balancing, ejection and health checks | Accepted (implemented) |
 | [0052](0052-toxiproxy-fault-recovery-suite.md) | Fault-recovery suite behind Toxiproxy | Accepted (implemented) |
 | [0053](0053-redis-token-leasing.md) | Redis token leasing (opt-in) | Accepted (implemented, measured) |
-| [0055](0055-linux-capacity-and-soak-tooling.md) | Capacity and soak on Linux: tooling | Accepted (tooling only, no results) |
 | [0054](0054-distributed-tracing.md) | Distributed tracing and opt-in request IDs | Accepted (implemented; overhead not measured) |
-| [0060](0060-license-and-contribution-policy.md) | License (Apache-2.0) and contribution policy | Accepted |
-| [0063](0063-release-process.md) | Release process (SemVer from 0.1.0, GHCR plan) | Accepted (plan; automation not implemented) |
-| [0058](0058-admin-read-additions.md) | Admin read filters (`stats?routes=`, `upstreams?ids=`) | Accepted (implemented; System/Keys/Configuration are Phase 3) |
-| [0064](0064-sandbox-sizing-result.md) | Sandbox sizing result (pool matrix) | Accepted (GO at M = 48 on the second run) |
-| [0057](0057-request-records.md) | No request records; headers-and-counters panel | Accepted |
+| [0055](0055-linux-capacity-and-soak-tooling.md) | Capacity and soak on Linux: tooling | Accepted (tooling only, no results) |
 | [0056](0056-playground-isolation-core.md) | Playground isolation core and gates G1-G9 | Accepted (implemented) |
+| [0057](0057-request-records.md) | No request records; headers-and-counters panel | Accepted |
+| [0058](0058-admin-read-additions.md) | Admin read filters (`stats?routes=`, `upstreams?ids=`) | Accepted (implemented; System/Keys/Configuration are Phase 3) |
+| [0059](0059-playground-backend-and-data-handling.md) | Playground backend, UI and data handling | Accepted (not deployed) |
+| [0060](0060-license-and-contribution-policy.md) | License (Apache-2.0) and contribution policy | Accepted |
 | [0061](0061-site-labels-and-evidence.md) | Website feature labels and evidence rules | Accepted |
 | [0062](0062-site-stack-and-prerender.md) | Website stack, static prerender, HTML check | Accepted (not deployed) |
-| [0069](0069-cookie-requests-bypass-the-cache.md) | Requests with a Cookie header bypass the cache | Accepted |
-| [0070](0070-client-forwarding-headers-and-transport-hardening.md) | Drop client forwarding headers, refuse plaintext admin token, proxy-trust warning | Accepted |
-| [0071](0071-encoded-separators-and-empty-segments.md) | Reject encoded separators and empty first segment after stripPrefix | Accepted |
-| [0059](0059-playground-backend-and-data-handling.md) | Playground backend, UI and data handling | Accepted (not deployed) |
+| [0063](0063-release-process.md) | Release process (SemVer from 0.1.0, GHCR plan) | Accepted (plan; automation not implemented) |
+| [0064](0064-sandbox-sizing-result.md) | Sandbox sizing result (pool matrix) | Accepted (GO at M = 48 on the second run) |
 | [0065](0065-admin-read-views.md) | Read-only System, Keys and Configuration views | Accepted (implemented) |
 | [0066](0066-admin-openapi.md) | Generated admin OpenAPI document | Accepted (implemented) |
 | [0067](0067-cli-and-read-only-mcp.md) | CLI and read-only MCP server | Accepted (implemented, not published) |
 | [0068](0068-website-redesign-and-setup-guide.md) | Website redesign, docs pages and setup guide | Accepted (not deployed) |
+| [0069](0069-cookie-requests-bypass-the-cache.md) | Requests with a Cookie header bypass the cache | Accepted |
+| [0070](0070-client-forwarding-headers-and-transport-hardening.md) | Drop client forwarding headers, refuse plaintext admin token, proxy-trust warning | Accepted |
+| [0071](0071-encoded-separators-and-empty-segments.md) | Reject encoded separators and empty first segment after stripPrefix | Accepted |
+| [0072](0072-config-input-hardening.md) | Configuration input hardening (no interpolation, parse errors, size cap, JSON-RPC codes) | Accepted (implemented) |

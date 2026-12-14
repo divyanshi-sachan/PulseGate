@@ -114,3 +114,39 @@ describe('read-only MCP server', () => {
     ).toBeUndefined();
   });
 });
+
+describe('JSON-RPC error codes', () => {
+  const handle = createServer({ admin: undefined });
+  const run = async (line: string) =>
+    JSON.parse((await handle(line)) ?? '') as { id: unknown; error: { code: number } };
+
+  it('invalid params give -32602 with the request id', async () => {
+    const reply = await run('{"jsonrpc":"2.0","id":17,"method":"tools/call","params":[]}');
+    expect(reply.id).toBe(17);
+    expect(reply.error.code).toBe(-32602);
+    expect((await run('{"jsonrpc":"2.0","id":"s","method":"x","params":5}')).id).toBe('s');
+  });
+
+  it('structurally invalid requests give -32600, keeping a usable id', async () => {
+    const noMethod = await run('{"jsonrpc":"2.0","id":4}');
+    expect(noMethod).toMatchObject({ id: 4, error: { code: -32600 } });
+    const noId = await run('{"jsonrpc":"1.0","method":"ping"}');
+    expect(noId).toMatchObject({ id: null, error: { code: -32600 } });
+    expect(await run('{"jsonrpc":"2.0","id":{"a":1},"method":1}')).toMatchObject({
+      id: null,
+      error: { code: -32600 },
+    });
+  });
+
+  it('batches and non-objects give -32600 with a null id', async () => {
+    expect(await run('[{"jsonrpc":"2.0","id":1,"method":"ping"}]')).toMatchObject({
+      id: null,
+      error: { code: -32600 },
+    });
+    expect(await run('42')).toMatchObject({ id: null, error: { code: -32600 } });
+  });
+
+  it('only unparseable JSON gives -32700', async () => {
+    expect(await run('{nope')).toMatchObject({ id: null, error: { code: -32700 } });
+  });
+});

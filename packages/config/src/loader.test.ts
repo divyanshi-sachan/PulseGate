@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConfigError, formatFromPath, loadConfigFile, parseConfigText } from './index.ts';
+import {
+  ConfigError,
+  formatFromPath,
+  loadClientsFile,
+  loadConfigFile,
+  MAX_CONFIG_FILE_BYTES,
+  parseConfigText,
+} from './index.ts';
 
 const EXAMPLE = fileURLToPath(new URL('../../../config/routes.example.yaml', import.meta.url));
 
@@ -199,5 +206,68 @@ describe('formatFromPath', () => {
     expect(formatFromPath('a/b.yml')).toBe('yaml');
     expect(formatFromPath('a/b.json')).toBe('json');
     expect(() => formatFromPath('a/b.toml')).toThrow(/unsupported config file extension ".toml"/);
+  });
+});
+
+describe('hardening (ADR-0072)', () => {
+  const upstream = (baseUrl: string) =>
+    `upstreams:\n  - id: u\n    baseUrl: '${baseUrl}'\nroutes:\n  - id: r\n    pathPrefix: /r\n    methods: [GET]\n    upstreamId: u\n    rateLimit: { capacity: 1, refillRatePerSecond: 1 }\n`;
+
+  it('rejects unresolved ${VAR} placeholders in a baseUrl', () => {
+    expect(() => parseConfigText(upstream('http://${UPHOST}:18310'), 'yaml')).toThrow(
+      /environment variables are not interpolated/,
+    );
+    expect(() => parseConfigText(upstream('http://a{b}:1'), 'yaml')).toThrow(/not interpolated/);
+  });
+
+  it('still accepts ordinary hosts, underscores and IPv6', () => {
+    for (const host of ['orders:4001', 'my_svc.local:1', '127.0.0.1:1', '[::1]:1']) {
+      expect(() => parseConfigText(upstream(`http://${host}`), 'yaml')).not.toThrow();
+    }
+  });
+
+  it('rejects placeholders in targets', () => {
+    const text = `upstreams:\n  - id: u\n    targets: ['http://ok:1', 'http://\${H}:1']\nroutes:\n  - id: r\n    pathPrefix: /r\n    methods: [GET]\n    upstreamId: u\n    rateLimit: { capacity: 1, refillRatePerSecond: 1 }\n`;
+    expect(() => parseConfigText(text, 'yaml')).toThrow(/not interpolated/);
+  });
+
+  it('turns the yaml alias bomb into a ConfigError', () => {
+    let text = 'a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n';
+    for (let i = 1; i < 12; i += 1) {
+      const prev = `*a${String(i - 1)}`;
+      text += `a${String(i)}: &a${String(i)} [${Array(10).fill(prev).join(', ')}]\n`;
+    }
+    let error: unknown;
+    try {
+      parseConfigText(text, 'yaml', { source: 'bomb.yaml' });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as ConfigError).message).toMatch(/^Invalid gateway configuration in bomb.yaml/);
+  });
+
+  it('refuses files over the size cap before reading them', async () => {
+    let read = false;
+    const reader = {
+      stat: () => Promise.resolve({ size: MAX_CONFIG_FILE_BYTES + 1 }),
+      readFile: () => {
+        read = true;
+        return Promise.resolve('');
+      },
+    };
+    const config = await rejection(loadConfigFile('/x/routes.yaml', reader));
+    expect(config.message).toMatch(/limit is 5242880 bytes/);
+    const clients = await rejection(loadClientsFile('/x/clients.yaml', reader));
+    expect(clients.message).toMatch(/limit is 5242880 bytes/);
+    expect(read).toBe(false);
+  });
+
+  it('accepts a file exactly at the cap', async () => {
+    const reader = {
+      stat: () => Promise.resolve({ size: MAX_CONFIG_FILE_BYTES }),
+      readFile: () => Promise.resolve(YAML),
+    };
+    await expect(loadConfigFile('/x/routes.yaml', reader)).resolves.toBeDefined();
   });
 });
